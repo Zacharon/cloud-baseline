@@ -1,0 +1,25 @@
+# Checkov configuration. demo.py passes this file to every Checkov run, locally and in
+# CI, so there is one place that decides what the gate enforces.
+#
+# What varies per run (the target and whether it is HCL or a plan) is passed on the
+# command line by demo.py. Everything else is here.
+
+# Custom rules written for this repository (CKV2_CB_1, CKV2_CB_2, CKV2_CB_3, CKV_CB_4).
+external-checks-dir:
+  - policy/checkov
+
+# Only local modules are used. Never fetch code from the network during a scan.
+download-external-modules: false
+
+# No Prisma Cloud account is used. This stops Checkov asking the platform for extra
+# metadata, so a scan gives the same answer with or without network access.
+skip-download: true
+
+# Any failed check fails the gate.
+soft-fail: false
+
+# There is deliberately no `skip-check` list. A global skip hides a check on every
+# resource and carries no reason. Each suppression is an inline
+# `#checkov:skip=<ID>:<reason>` comment on the one resource it applies to, and
+# tests/test_suppressions.py fails if a suppression has no reason or if a skip list
+# appears here.

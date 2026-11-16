@@ -1,0 +1,32 @@
+# Trivy configuration. demo.py passes this file to every Trivy run, locally and in CI.
+#
+# What varies per run (the target directory and its tfvars file) is passed on the
+# command line by demo.py. Everything else is here.
+
+# Any failed check of any severity fails the gate.
+exit-code: 1
+severity:
+  - UNKNOWN
+  - LOW
+  - MEDIUM
+  - HIGH
+  - CRITICAL
+
+misconfiguration:
+  # Trivy downloads its rules as a separate bundle. Pinning the bundle by digest means
+  # the same rules run today, next month and in CI. To update, change the digest on
+  # purpose and rerun demo.py.
+  checks-bundle-repository: mirror.gcr.io/aquasec/trivy-checks:2@sha256:b591e9190cff4aa4e385b1a25bccfd9ecf178d3c77fd194e1410b7ce7e1df058
+  # Report passed checks too, so the report can show what was evaluated.
+  include-non-failures: true
+  scanners:
+    - terraform
+
+scan:
+  disable-telemetry: true
+  skip-version-check: true
+
+# There is no .trivyignore file. Each suppression is an inline `#trivy:ignore:<ID>`
+# comment on the one resource it applies to, with a `# trivy:ignore reason:` line
+# directly above it. tests/test_suppressions.py fails if a reason is missing.
+ignorefile: ""

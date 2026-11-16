@@ -1,0 +1,49 @@
+# Custom rule CKV2_CB_1.
+#
+# Fails an S3 bucket when it has no aws_s3_bucket_public_access_block attached, or when
+# the attached block leaves any of the four settings off.
+#
+# Why write it: Checkov's built-in CKV2_AWS_6 passes a bucket whose public access block
+# sets only block_public_acls and block_public_policy. This rule requires all four.
+metadata:
+  id: "CKV2_CB_1"
+  name: "Every S3 bucket has a public access block with all four settings on"
+  category: "GENERAL_SECURITY"
+  severity: "HIGH"
+definition:
+  and:
+    - cond_type: "filter"
+      attribute: "resource_type"
+      operator: "within"
+      value:
+        - "aws_s3_bucket"
+    - cond_type: "connection"
+      resource_types:
+        - "aws_s3_bucket"
+      connected_resource_types:
+        - "aws_s3_bucket_public_access_block"
+      operator: "exists"
+    - cond_type: "attribute"
+      resource_types:
+        - "aws_s3_bucket_public_access_block"
+      attribute: "block_public_acls"
+      operator: "equals"
+      value: true
+    - cond_type: "attribute"
+      resource_types:
+        - "aws_s3_bucket_public_access_block"
+      attribute: "block_public_policy"
+      operator: "equals"
+      value: true
+    - cond_type: "attribute"
+      resource_types:
+        - "aws_s3_bucket_public_access_block"
+      attribute: "ignore_public_acls"
+      operator: "equals"
+      value: true
+    - cond_type: "attribute"
+      resource_types:
+        - "aws_s3_bucket_public_access_block"
+      attribute: "restrict_public_buckets"
+      operator: "equals"
+      value: true

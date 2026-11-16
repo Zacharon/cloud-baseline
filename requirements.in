@@ -1,0 +1,7 @@
+# Direct dependencies. requirements.txt is compiled from this file with hashes:
+#
+#   uv pip compile requirements.in --universal --python-version 3.11 --generate-hashes -o requirements.txt
+#
+# Checkov is the policy scanner. Pinning it also pins its built-in checks.
+checkov==3.4.5
+pytest==9.1.1
