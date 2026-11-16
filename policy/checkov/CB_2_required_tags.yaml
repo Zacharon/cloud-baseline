@@ -1,13 +1,16 @@
 # Custom rule CKV2_CB_2.
 #
-# Fails a bucket, IAM role or IAM policy that is missing any of the three required
-# tags. The tags answer the first questions asked in an incident: who owns this, which
-# environment is it in, and how sensitive is the data.
+# Fails a bucket, IAM role or IAM policy unless each of the three required tags is
+# present and has a non-blank value. The tags answer the first questions asked in an
+# incident: who owns this, which environment is it in, and how sensitive is the data.
+#
+# Each tag needs two conditions. `regex_match` alone is not enough: Checkov compares
+# str(value), so a missing tag becomes the string "None" and would match.
 #
 # Why write it: no built-in check knows this project's tag set.
 metadata:
   id: "CKV2_CB_2"
-  name: "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags"
+  name: "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags"
   category: "CONVENTION"
   severity: "MEDIUM"
 definition:
@@ -24,6 +27,14 @@ definition:
         - "aws_s3_bucket"
         - "aws_iam_role"
         - "aws_iam_policy"
+      attribute: "tags.Owner"
+      operator: "regex_match"
+      value: "^\\s*\\S"
+    - cond_type: "attribute"
+      resource_types:
+        - "aws_s3_bucket"
+        - "aws_iam_role"
+        - "aws_iam_policy"
       attribute: "tags.Environment"
       operator: "exists"
     - cond_type: "attribute"
@@ -31,5 +42,21 @@ definition:
         - "aws_s3_bucket"
         - "aws_iam_role"
         - "aws_iam_policy"
+      attribute: "tags.Environment"
+      operator: "regex_match"
+      value: "^\\s*\\S"
+    - cond_type: "attribute"
+      resource_types:
+        - "aws_s3_bucket"
+        - "aws_iam_role"
+        - "aws_iam_policy"
       attribute: "tags.DataClassification"
       operator: "exists"
+    - cond_type: "attribute"
+      resource_types:
+        - "aws_s3_bucket"
+        - "aws_iam_role"
+        - "aws_iam_policy"
+      attribute: "tags.DataClassification"
+      operator: "regex_match"
+      value: "^\\s*\\S"

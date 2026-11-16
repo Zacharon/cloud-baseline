@@ -1,28 +1,45 @@
 """Custom rule CKV_CB_4: every S3 bucket policy denies requests not sent over TLS.
 
-Passes an aws_s3_bucket_policy only when it contains a statement that:
+Passes an aws_s3_bucket_policy only when one of its statements, read together with the
+bucket the policy is attached to (the resource's `bucket` argument), is a full TLS
+deny:
 
-  * has Effect "Deny" and Principal "*",
-  * covers every S3 action ("s3:*" or "*"),
-  * names the bucket and its objects (or "*") as resources, and
-  * applies when aws:SecureTransport is false.
+  * Effect "Deny", and Principal "*" (or {"AWS": "*"}),
+  * Action covers every S3 action ("s3:*" or "*"),
+  * Resource covers that bucket's ARN and all of its objects ("<bucket ARN>/*"), or
+    is "*". A prefix such as "<bucket ARN>/logs/*" or another bucket's ARN does not
+    count,
+  * Condition is Bool aws:SecureTransport = false, and nothing that narrows it.
+    The one extra condition accepted is BoolIfExists aws:PrincipalIsAWSService =
+    false, the documented way to keep a deny from blocking AWS service principals such
+    as S3 log delivery. It must be BoolIfExists: a plain Bool on that key is false for
+    anonymous requests, which would switch the deny off for them,
+  * no NotPrincipal, NotAction or NotResource.
 
 Why write it: Checkov's built-in TLS check (CKV_AWS_379) only looks at buckets that
 already have a public ACL. This rule reads the policy of every bucket.
 
-The policy must be readable. When it cannot be resolved to JSON (for example an HCL
-expression Checkov did not evaluate) the result is UNKNOWN, which Checkov reports as
-neither passed nor failed. The plan scan always sees resolved JSON, and the gate
-requires this rule to have passed there, so UNKNOWN cannot hide a missing rule.
+When the policy or the bucket name cannot be resolved, the result is UNKNOWN. Checkov
+reports UNKNOWN as neither passed nor failed. demo.py treats a custom rule that did not
+pass on an applicable resource of the secure example as a gate failure, so UNKNOWN
+cannot hide a policy.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from checkov.common.models.enums import CheckCategories, CheckResult
 from checkov.terraform.checks.resource.base_resource_check import BaseResourceCheck
+
+# Bucket names as this module allows them, and as AWS allows them in general.
+BUCKET_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
+
+# arn:<partition>:s3:::<bucket>[/<key pattern>]. The partition is "[^:]+" because an
+# HCL scan can leave it as an unresolved expression without colons.
+S3_ARN_RE = re.compile(r"^arn:[^:]+:s3:::([^/]+)(/.*)?$")
 
 
 def unwrap(value: Any) -> Any:
@@ -39,52 +56,106 @@ def as_list(value: Any) -> list[Any]:
 
 
 def load_policy(raw: Any) -> dict[str, Any] | None:
-    """Return the policy document as a dict, or None when it cannot be read."""
+    """Return the policy document as a dict, or None when it cannot be read.
+
+    "Cannot be read" includes a document whose statement list is still an unevaluated
+    expression. Observed: Checkov's HCL evaluator can return {"Statement": "concat(...)"}.
+    Judging that string as a policy would report a FAILED that is really UNKNOWN.
+    """
     value = unwrap(raw)
     if isinstance(value, str):
         try:
             value = json.loads(value)
         except ValueError:
             return None
-    if isinstance(value, dict) and "Statement" in value:
+    if not isinstance(value, dict) or "Statement" not in value:
+        return None
+    statements = as_list(unwrap(value["Statement"]))
+    if not statements or not all(isinstance(unwrap(s), dict) for s in statements):
+        return None if statements else value
+    return value
+
+
+def bucket_name(conf: dict[str, Any]) -> str | None:
+    """The name of the bucket the policy is attached to, or None if unresolved."""
+    value = unwrap(conf.get("bucket"))
+    if isinstance(value, str) and BUCKET_NAME_RE.match(value):
         return value
     return None
 
 
-def is_tls_deny(statement: Any) -> bool:
+def is_false(value: Any) -> bool:
+    return str(unwrap(value)).lower() == "false"
+
+
+def covers_whole_bucket(resources: list[Any], bucket: str) -> bool:
+    """True when the resources include the bucket itself and every object in it."""
+    names = [unwrap(r) for r in resources]
+    if "*" in names:
+        return True
+    has_bucket = False
+    has_all_objects = False
+    for name in names:
+        if not isinstance(name, str):
+            continue
+        match = S3_ARN_RE.match(name)
+        if not match or match.group(1) != bucket:
+            continue
+        key = match.group(2)
+        if key is None:
+            has_bucket = True
+        elif key == "/*":
+            has_all_objects = True
+    return has_bucket and has_all_objects
+
+
+def condition_is_exactly_tls(condition: Any) -> bool:
+    """Bool aws:SecureTransport = false, plus at most the service-principal exemption."""
+    condition = unwrap(condition)
+    if not isinstance(condition, dict):
+        return False
+    operators = {k: unwrap(v) for k, v in condition.items()}
+
+    bool_block = operators.pop("Bool", None)
+    if not isinstance(bool_block, dict) or set(bool_block) != {"aws:SecureTransport"}:
+        return False
+    if not is_false(bool_block["aws:SecureTransport"]):
+        return False
+
+    exemption = operators.pop("BoolIfExists", None)
+    if exemption is not None:
+        if not isinstance(exemption, dict) or set(exemption) != {"aws:PrincipalIsAWSService"}:
+            return False
+        if not is_false(exemption["aws:PrincipalIsAWSService"]):
+            return False
+
+    # Anything left (IpAddress, StringEquals, aws:SourceVpc, ...) narrows the deny.
+    return not operators
+
+
+def is_full_tls_deny(statement: Any, bucket: str) -> bool:
     statement = unwrap(statement)
     if not isinstance(statement, dict):
         return False
-
+    if any(key in statement for key in ("NotPrincipal", "NotAction", "NotResource")):
+        return False
     if unwrap(statement.get("Effect")) != "Deny":
         return False
 
     principal = unwrap(statement.get("Principal"))
-    if isinstance(principal, dict):
-        principal = unwrap(principal.get("AWS"))
+    if isinstance(principal, dict) and set(principal) == {"AWS"}:
+        principal = unwrap(principal["AWS"])
     if principal != "*":
         return False
 
-    actions = [unwrap(a) for a in as_list(statement.get("Action"))]
+    actions = [unwrap(a) for a in as_list(unwrap(statement.get("Action")))]
     if not any(a in ("s3:*", "*") for a in actions):
         return False
 
-    resources = [unwrap(r) for r in as_list(statement.get("Resource"))]
-    resources = [r for r in resources if isinstance(r, str)]
-    covers_everything = "*" in resources
-    covers_bucket = any(not r.endswith("/*") for r in resources)
-    covers_objects = any(r.endswith("/*") for r in resources)
-    if not (covers_everything or (covers_bucket and covers_objects)):
+    if not covers_whole_bucket(as_list(unwrap(statement.get("Resource"))), bucket):
         return False
 
-    condition = unwrap(statement.get("Condition"))
-    if not isinstance(condition, dict):
-        return False
-    bool_block = unwrap(condition.get("Bool"))
-    if not isinstance(bool_block, dict):
-        return False
-    secure_transport = unwrap(bool_block.get("aws:SecureTransport"))
-    return str(secure_transport).lower() == "false"
+    return condition_is_exactly_tls(statement.get("Condition"))
 
 
 class S3BucketPolicyDeniesInsecureTransport(BaseResourceCheck):
@@ -98,10 +169,11 @@ class S3BucketPolicyDeniesInsecureTransport(BaseResourceCheck):
 
     def scan_resource_conf(self, conf: dict[str, Any]) -> CheckResult:
         policy = load_policy(conf.get("policy"))
-        if policy is None:
+        bucket = bucket_name(conf)
+        if policy is None or bucket is None:
             return CheckResult.UNKNOWN
         statements = as_list(unwrap(policy.get("Statement")))
-        if any(is_tls_deny(s) for s in statements):
+        if any(is_full_tls_deny(s, bucket) for s in statements):
             return CheckResult.PASSED
         return CheckResult.FAILED
 
