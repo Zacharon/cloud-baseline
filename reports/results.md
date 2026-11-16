@@ -21,17 +21,18 @@ Tools: Terraform 1.17.2, AWS provider 6.73.0, Checkov 3.4.5, Trivy 0.76.2, TFLin
 | secure | terraform init (lock file read-only) | pass | pass | ok | providers match the lock file |
 | secure | terraform validate | pass | pass | ok | configuration is valid |
 | secure | tflint | pass | pass | ok | no issues |
+| secure | terraform test (mocked provider) | pass | pass | ok | 5 passed, 0 failed, 0 errored, 0 skipped |
 | insecure | terraform init (lock file read-only) | pass | pass | ok | providers match the lock file |
 | insecure | terraform validate | pass | pass | ok | configuration is valid |
 | insecure | tflint | pass | pass | ok | no issues |
 | insecure | terraform test (mocked provider) | pass | pass | ok | 2 passed, 0 failed, 0 errored, 0 skipped |
 | secure | terraform plan (offline, no credentials) | pass | pass | ok | plan produced: 18 AWS resources to create |
-| secure | Checkov (HCL) | pass | pass | ok | 49 passed, 0 failed, 6 suppressed; custom rules passed on 8 of 8 resources they apply to; 2 deferred to the plan scan: CKV_CB_4 on module.bucket.aws_s3_bucket_policy.logs, CKV_CB_4 on module.bucket.aws_s3_bucket_policy.this |
+| secure | Checkov (HCL) | pass | pass | ok | 47 passed, 0 failed, 6 suppressed; custom rules passed on 8 of 8 resources they apply to; 2 deferred to the plan scan: CKV_CB_4 on module.bucket.aws_s3_bucket_policy.logs, CKV_CB_4 on module.bucket.aws_s3_bucket_policy.this |
 | secure | Checkov (plan JSON) | pass | pass | ok | 58 passed, 0 failed, 6 suppressed; custom rules passed on 10 of 10 resources they apply to |
 | secure | Trivy config (HCL) | pass | pass | ok | 59 passed, 0 failed, 2 suppressed |
-| insecure | terraform plan (offline, no credentials) | pass | pass | ok | plan produced: 23 AWS resources to create |
-| insecure | Checkov (HCL) | fail | fail | ok | 68 passed, 111 failed, 0 suppressed; 35 of 35 expected findings failed |
-| insecure | Checkov (plan JSON) | fail | fail | ok | 68 passed, 111 failed, 0 suppressed; 35 of 35 expected findings failed |
+| insecure | terraform plan (offline, no credentials) | pass | pass | ok | plan produced: 29 AWS resources to create |
+| insecure | Checkov (HCL) | fail | fail | ok | 122 passed, 117 failed, 0 suppressed; 41 of 41 expected findings failed |
+| insecure | Checkov (plan JSON) | fail | fail | ok | 122 passed, 117 failed, 0 suppressed; 41 of 41 expected findings failed |
 | insecure | Trivy config (HCL) | fail | fail | ok | 52 passed, 56 failed, 0 suppressed; 15 of 15 expected findings failed |
 
 #### Negative control: checks that must fail on `examples/insecure`
@@ -48,6 +49,12 @@ Tools: Terraform 1.17.2, AWS provider 6.73.0, Checkov 3.4.5, Trivy 0.76.2, TFLin
 | checkov | `CKV2_CB_2` | custom | `aws_iam_policy.admin` | Owner tag missing. | FAILED | FAILED |
 | checkov | `CKV2_CB_2` | custom | `aws_iam_role.anyone` | Environment tag present but empty. | FAILED | FAILED |
 | checkov | `CKV2_CB_2` | custom | `aws_s3_bucket.forgotten` | DataClassification tag present but only whitespace. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_owner_empty` | Owner tag present but empty. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_owner_whitespace` | Owner tag present but only whitespace. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_environment_missing` | Environment tag missing. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_environment_whitespace` | Environment tag present but only whitespace. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_classification_missing` | DataClassification tag missing. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_classification_empty` | DataClassification tag present but empty. | FAILED | FAILED |
 | checkov | `CKV2_CB_3` | custom | `aws_s3_bucket.forgotten` | No bucket policy, so nothing refuses plain HTTP. | FAILED | FAILED |
 | checkov | `CKV_CB_4` | custom | `aws_s3_bucket_policy.public` | No statement denying requests when aws:SecureTransport is false. | FAILED | FAILED |
 | checkov | `CKV_CB_4` | custom | `aws_s3_bucket_policy.tls_prefix_only` | TLS deny covers one prefix, not every object. | FAILED | FAILED |
@@ -154,5 +161,10 @@ Tools: Terraform 1.17.2, AWS provider 6.73.0, Checkov 3.4.5, Trivy 0.76.2, TFLin
 | module | `tests/security_properties.tftest.hcl` | `external_id_is_required_in_the_trust_policy_when_set` | pass |
 | module | `tests/security_properties.tftest.hcl` | `reader_role_takes_a_permissions_boundary_when_given` | pass |
 | module | `tests/security_properties.tftest.hcl` | `required_tags_reach_every_taggable_resource` | pass |
+| secure | `tests/optional_inputs.tftest.hcl` | `defaults_leave_the_scanned_example_unchanged` | pass |
+| secure | `tests/optional_inputs.tftest.hcl` | `kms_key_arn_reaches_the_module` | pass |
+| secure | `tests/optional_inputs.tftest.hcl` | `reader_external_id_reaches_the_module` | pass |
+| secure | `tests/optional_inputs.tftest.hcl` | `reader_permissions_boundary_arn_reaches_the_module` | pass |
+| secure | `tests/optional_inputs.tftest.hcl` | `admin_role_arns_reaches_the_module` | pass |
 | insecure | `tests/apply_guard.tftest.hcl` | `plan_succeeds_so_the_gate_can_scan_it` | pass |
 | insecure | `tests/apply_guard.tftest.hcl` | `apply_is_refused_by_the_guard` | pass |

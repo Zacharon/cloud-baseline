@@ -141,3 +141,159 @@ resource "aws_s3_bucket_policy" "tls_wrong_bucket" {
     ]
   })
 }
+
+# --- CKV2_CB_2: each required tag missing, empty and whitespace-only ------------------
+#
+# Together with main.tf (aws_iam_policy.admin: Owner missing; aws_iam_role.anyone:
+# Environment empty; aws_s3_bucket.forgotten: DataClassification whitespace) every
+# tag is exercised in all three ways, each on its own resource. Everything else on
+# these policies is as narrow as possible, so the tag is their only planted defect
+# for this rule.
+
+resource "aws_iam_policy" "tag_owner_empty" {
+  name = "cloud-baseline-insecure-tag-owner-empty"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ReadOneObject"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["arn:aws:s3:::cloud-baseline-insecure-example/one-object"]
+      },
+    ]
+  })
+
+  # Misconfiguration: Owner is empty.
+  tags = {
+    Owner              = ""
+    Environment        = "demo"
+    DataClassification = "internal"
+  }
+
+  depends_on = [terraform_data.apply_guard]
+}
+
+resource "aws_iam_policy" "tag_owner_whitespace" {
+  name = "cloud-baseline-insecure-tag-owner-whitespace"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ReadOneObject"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["arn:aws:s3:::cloud-baseline-insecure-example/one-object"]
+      },
+    ]
+  })
+
+  # Misconfiguration: Owner is only whitespace.
+  tags = {
+    Owner              = "  "
+    Environment        = "demo"
+    DataClassification = "internal"
+  }
+
+  depends_on = [terraform_data.apply_guard]
+}
+
+resource "aws_iam_policy" "tag_environment_missing" {
+  name = "cloud-baseline-insecure-tag-environment-missing"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ReadOneObject"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["arn:aws:s3:::cloud-baseline-insecure-example/one-object"]
+      },
+    ]
+  })
+
+  # Misconfiguration: Environment is missing.
+  tags = {
+    Owner              = "platform-team"
+    DataClassification = "internal"
+  }
+
+  depends_on = [terraform_data.apply_guard]
+}
+
+resource "aws_iam_policy" "tag_environment_whitespace" {
+  name = "cloud-baseline-insecure-tag-environment-whitespace"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ReadOneObject"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["arn:aws:s3:::cloud-baseline-insecure-example/one-object"]
+      },
+    ]
+  })
+
+  # Misconfiguration: Environment is only whitespace.
+  tags = {
+    Owner              = "platform-team"
+    Environment        = "   "
+    DataClassification = "internal"
+  }
+
+  depends_on = [terraform_data.apply_guard]
+}
+
+resource "aws_iam_policy" "tag_classification_missing" {
+  name = "cloud-baseline-insecure-tag-classification-missing"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ReadOneObject"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["arn:aws:s3:::cloud-baseline-insecure-example/one-object"]
+      },
+    ]
+  })
+
+  # Misconfiguration: DataClassification is missing.
+  tags = {
+    Owner       = "platform-team"
+    Environment = "demo"
+  }
+
+  depends_on = [terraform_data.apply_guard]
+}
+
+resource "aws_iam_policy" "tag_classification_empty" {
+  name = "cloud-baseline-insecure-tag-classification-empty"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ReadOneObject"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["arn:aws:s3:::cloud-baseline-insecure-example/one-object"]
+      },
+    ]
+  })
+
+  # Misconfiguration: DataClassification is empty.
+  tags = {
+    Owner              = "platform-team"
+    Environment        = "demo"
+    DataClassification = ""
+  }
+
+  depends_on = [terraform_data.apply_guard]
+}

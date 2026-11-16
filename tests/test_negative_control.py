@@ -85,7 +85,18 @@ CUSTOM_DEFECTS = {
         "aws_s3_bucket.pab_acls_not_ignored",
         "aws_s3_bucket.pab_buckets_not_restricted",
     },
-    "CKV2_CB_2": {"aws_s3_bucket.public", "aws_iam_policy.admin", "aws_iam_role.anyone", "aws_s3_bucket.forgotten"},
+    "CKV2_CB_2": {
+        "aws_s3_bucket.public",
+        "aws_iam_policy.admin",
+        "aws_iam_role.anyone",
+        "aws_s3_bucket.forgotten",
+        "aws_iam_policy.tag_owner_empty",
+        "aws_iam_policy.tag_owner_whitespace",
+        "aws_iam_policy.tag_environment_missing",
+        "aws_iam_policy.tag_environment_whitespace",
+        "aws_iam_policy.tag_classification_missing",
+        "aws_iam_policy.tag_classification_empty",
+    },
     "CKV2_CB_3": {"aws_s3_bucket.forgotten"},
     "CKV_CB_4": {
         "aws_s3_bucket_policy.public",
@@ -94,6 +105,46 @@ CUSTOM_DEFECTS = {
         "aws_s3_bucket_policy.tls_wrong_bucket",
     },
 }
+
+
+# Each required tag, each way it can be wrong, and the one resource that carries it.
+TAG_CASES = {
+    ("Owner", "missing"): "aws_iam_policy.admin",
+    ("Owner", "empty"): "aws_iam_policy.tag_owner_empty",
+    ("Owner", "whitespace"): "aws_iam_policy.tag_owner_whitespace",
+    ("Environment", "missing"): "aws_iam_policy.tag_environment_missing",
+    ("Environment", "empty"): "aws_iam_role.anyone",
+    ("Environment", "whitespace"): "aws_iam_policy.tag_environment_whitespace",
+    ("DataClassification", "missing"): "aws_iam_policy.tag_classification_missing",
+    ("DataClassification", "empty"): "aws_iam_policy.tag_classification_empty",
+    ("DataClassification", "whitespace"): "aws_s3_bucket.forgotten",
+}
+
+
+def test_every_tag_is_covered_missing_empty_and_whitespace():
+    tags = {"Owner", "Environment", "DataClassification"}
+    assert set(TAG_CASES) == {(t, m) for t in tags for m in ("missing", "empty", "whitespace")}
+    assert len(set(TAG_CASES.values())) == len(TAG_CASES), "each case must be on its own resource"
+    assert set(TAG_CASES.values()) <= CUSTOM_DEFECTS["CKV2_CB_2"]
+
+
+@pytest.mark.parametrize("case", sorted(TAG_CASES), ids=lambda c: f"{c[0]}-{c[1]}")
+def test_tag_case_resource_carries_exactly_that_defect(case):
+    """Reads the planned tags, so the table above cannot drift from the fixture."""
+    plan = demo.BUILD_DIR / "insecure.plan.json"
+    if not plan.exists():
+        pytest.skip("no insecure plan in .build; run python demo.py first")
+    changes = {c["address"]: c for c in json.loads(plan.read_text(encoding="utf-8"))["resource_changes"]}
+    tags = (changes[TAG_CASES[case]]["change"]["after"] or {}).get("tags") or {}
+    tag, mode = case
+    if mode == "missing":
+        assert tag not in tags
+    elif mode == "empty":
+        assert tags.get(tag) == ""
+    else:
+        assert tags.get(tag, "x").strip() == "" and tags[tag] != ""
+    others = {"Owner", "Environment", "DataClassification"} - {tag}
+    assert all(tags.get(o, "").strip() for o in others), f"{TAG_CASES[case]} should have only one tag defect"
 
 
 @pytest.mark.parametrize("rule_id", sorted(CUSTOM_DEFECTS))

@@ -93,6 +93,60 @@
       "scanner": "checkov"
     },
     {
+      "catches": "Owner tag present but empty.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_2",
+      "resource": "aws_iam_policy.tag_owner_empty",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Owner tag present but only whitespace.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_2",
+      "resource": "aws_iam_policy.tag_owner_whitespace",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Environment tag missing.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_2",
+      "resource": "aws_iam_policy.tag_environment_missing",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Environment tag present but only whitespace.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_2",
+      "resource": "aws_iam_policy.tag_environment_whitespace",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "DataClassification tag missing.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_2",
+      "resource": "aws_iam_policy.tag_classification_missing",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "DataClassification tag present but empty.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_2",
+      "resource": "aws_iam_policy.tag_classification_empty",
+      "scanner": "checkov"
+    },
+    {
       "catches": "No bucket policy, so nothing refuses plain HTTP.",
       "custom": true,
       "failed_in_hcl_scan": true,
@@ -777,6 +831,49 @@
       "target": "secure"
     },
     {
+      "check": "terraform test (mocked provider)",
+      "details": {
+        "counts": {
+          "errored": 0,
+          "failed": 0,
+          "passed": 5,
+          "skipped": 0
+        },
+        "runs": [
+          {
+            "file": "tests/optional_inputs.tftest.hcl",
+            "run": "defaults_leave_the_scanned_example_unchanged",
+            "status": "pass"
+          },
+          {
+            "file": "tests/optional_inputs.tftest.hcl",
+            "run": "kms_key_arn_reaches_the_module",
+            "status": "pass"
+          },
+          {
+            "file": "tests/optional_inputs.tftest.hcl",
+            "run": "reader_external_id_reaches_the_module",
+            "status": "pass"
+          },
+          {
+            "file": "tests/optional_inputs.tftest.hcl",
+            "run": "reader_permissions_boundary_arn_reaches_the_module",
+            "status": "pass"
+          },
+          {
+            "file": "tests/optional_inputs.tftest.hcl",
+            "run": "admin_role_arns_reaches_the_module",
+            "status": "pass"
+          }
+        ]
+      },
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "5 passed, 0 failed, 0 errored, 0 skipped",
+      "target": "secure"
+    },
+    {
       "check": "terraform init (lock file read-only)",
       "details": {},
       "expected": "pass",
@@ -857,9 +954,8 @@
         "failed_checks": [],
         "failed_pairs": [],
         "missing_expected": [],
-        "passed": 49,
+        "passed": 47,
         "passed_check_ids": [
-          "CKV2_AWS_40",
           "CKV2_AWS_56",
           "CKV2_AWS_6",
           "CKV2_AWS_61",
@@ -891,7 +987,7 @@
       "expected": "pass",
       "observed": "pass",
       "ok": true,
-      "summary": "49 passed, 0 failed, 6 suppressed; custom rules passed on 8 of 8 resources they apply to; 2 deferred to the plan scan: CKV_CB_4 on module.bucket.aws_s3_bucket_policy.logs, CKV_CB_4 on module.bucket.aws_s3_bucket_policy.this",
+      "summary": "47 passed, 0 failed, 6 suppressed; custom rules passed on 8 of 8 resources they apply to; 2 deferred to the plan scan: CKV_CB_4 on module.bucket.aws_s3_bucket_policy.logs, CKV_CB_4 on module.bucket.aws_s3_bucket_policy.this",
       "target": "secure"
     },
     {
@@ -1036,22 +1132,22 @@
     {
       "check": "terraform plan (offline, no credentials)",
       "details": {
-        "aws_resources_to_create": 23
+        "aws_resources_to_create": 29
       },
       "expected": "pass",
       "observed": "pass",
       "ok": true,
-      "summary": "plan produced: 23 AWS resources to create",
+      "summary": "plan produced: 29 AWS resources to create",
       "target": "insecure"
     },
     {
       "check": "Checkov (HCL)",
       "details": {
-        "custom_rule_pairs_required": 33,
+        "custom_rule_pairs_required": 39,
         "custom_rules_deferred_to_plan_scan": [],
         "custom_rules_not_passed": [],
         "custom_rules_unresolved": [],
-        "failed": 111,
+        "failed": 117,
         "failed_check_ids": [
           "CKV2_AWS_40",
           "CKV2_AWS_6",
@@ -1267,6 +1363,36 @@
             "id": "CKV2_CB_2",
             "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
             "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_classification_empty"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_classification_missing"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_environment_missing"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_environment_whitespace"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_owner_empty"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_owner_whitespace"
           },
           {
             "id": "CKV2_CB_2",
@@ -1790,6 +1916,30 @@
           ],
           [
             "CKV2_CB_2",
+            "aws_iam_policy.tag_classification_empty"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.tag_classification_missing"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.tag_environment_missing"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.tag_environment_whitespace"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.tag_owner_empty"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.tag_owner_whitespace"
+          ],
+          [
+            "CKV2_CB_2",
             "aws_iam_role.anyone"
           ],
           [
@@ -2086,8 +2236,9 @@
           ]
         ],
         "missing_expected": [],
-        "passed": 68,
+        "passed": 122,
         "passed_check_ids": [
+          "CKV2_AWS_40",
           "CKV2_AWS_43",
           "CKV2_AWS_56",
           "CKV2_AWS_6",
@@ -2095,6 +2246,12 @@
           "CKV_AWS_19",
           "CKV_AWS_20",
           "CKV_AWS_274",
+          "CKV_AWS_286",
+          "CKV_AWS_287",
+          "CKV_AWS_288",
+          "CKV_AWS_289",
+          "CKV_AWS_290",
+          "CKV_AWS_355",
           "CKV_AWS_375",
           "CKV_AWS_393",
           "CKV_AWS_41",
@@ -2104,6 +2261,8 @@
           "CKV_AWS_56",
           "CKV_AWS_57",
           "CKV_AWS_61",
+          "CKV_AWS_62",
+          "CKV_AWS_63",
           "CKV_AWS_70",
           "CKV_AWS_93"
         ],
@@ -2112,17 +2271,17 @@
       "expected": "fail",
       "observed": "fail",
       "ok": true,
-      "summary": "68 passed, 111 failed, 0 suppressed; 35 of 35 expected findings failed",
+      "summary": "122 passed, 117 failed, 0 suppressed; 41 of 41 expected findings failed",
       "target": "insecure"
     },
     {
       "check": "Checkov (plan JSON)",
       "details": {
-        "custom_rule_pairs_required": 33,
+        "custom_rule_pairs_required": 39,
         "custom_rules_deferred_to_plan_scan": [],
         "custom_rules_not_passed": [],
         "custom_rules_unresolved": [],
-        "failed": 111,
+        "failed": 117,
         "failed_check_ids": [
           "CKV2_AWS_40",
           "CKV2_AWS_6",
@@ -2338,6 +2497,36 @@
             "id": "CKV2_CB_2",
             "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
             "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_classification_empty"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_classification_missing"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_environment_missing"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_environment_whitespace"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_owner_empty"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.tag_owner_whitespace"
           },
           {
             "id": "CKV2_CB_2",
@@ -2861,6 +3050,30 @@
           ],
           [
             "CKV2_CB_2",
+            "aws_iam_policy.tag_classification_empty"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.tag_classification_missing"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.tag_environment_missing"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.tag_environment_whitespace"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.tag_owner_empty"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.tag_owner_whitespace"
+          ],
+          [
+            "CKV2_CB_2",
             "aws_iam_role.anyone"
           ],
           [
@@ -3157,8 +3370,9 @@
           ]
         ],
         "missing_expected": [],
-        "passed": 68,
+        "passed": 122,
         "passed_check_ids": [
+          "CKV2_AWS_40",
           "CKV2_AWS_43",
           "CKV2_AWS_56",
           "CKV2_AWS_6",
@@ -3166,6 +3380,12 @@
           "CKV_AWS_19",
           "CKV_AWS_20",
           "CKV_AWS_274",
+          "CKV_AWS_286",
+          "CKV_AWS_287",
+          "CKV_AWS_288",
+          "CKV_AWS_289",
+          "CKV_AWS_290",
+          "CKV_AWS_355",
           "CKV_AWS_375",
           "CKV_AWS_393",
           "CKV_AWS_41",
@@ -3175,6 +3395,8 @@
           "CKV_AWS_56",
           "CKV_AWS_57",
           "CKV_AWS_61",
+          "CKV_AWS_62",
+          "CKV_AWS_63",
           "CKV_AWS_70",
           "CKV_AWS_93"
         ],
@@ -3183,7 +3405,7 @@
       "expected": "fail",
       "observed": "fail",
       "ok": true,
-      "summary": "68 passed, 111 failed, 0 suppressed; 35 of 35 expected findings failed",
+      "summary": "122 passed, 117 failed, 0 suppressed; 41 of 41 expected findings failed",
       "target": "insecure"
     },
     {

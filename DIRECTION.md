@@ -333,14 +333,78 @@ first, then fixed. None is an owner correction.
     only a plain list literal resolves. The module keeps the readable
     statement-per-local layout; the two policies are judged in the plan scan by a
     named exception (section 2, Policy gate).
+28. **Repeated the round-1 shell mistake.** Two heredoc-driven edit commands failed on
+    quoting or on a wrong regex. Neither changed a file (checked each time with `git
+    status`); the edits were redone with the editor.
 29. **The rule called an unreadable policy FAILED.** With the statement list still an
     expression, `CKV_CB_4` iterated over the characters of a string and reported
     FAILED. A wrong FAIL is caught by the gate, but it is not an honest result: that
     is UNKNOWN. `load_policy` now returns nothing for an unevaluated statement list;
     two unit tests pin it.
-28. **Repeated the round-1 shell mistake.** Two heredoc-driven edit commands failed on
-    quoting or on a wrong regex. Neither changed a file (checked each time with `git
-    status`); the edits were redone with the editor.
+
+### Round 3: caught by the cross-vendor re-review
+
+A second review by the same other-vendor model of `3c83844..344dc92` confirmed the rest
+of round 2 and returned three findings. Each was re-checked here first. None is an
+owner correction.
+
+30. **The admin lock left two ways to stop log delivery.** It did not deny
+    `s3:PutBucketRequestPayment` or `s3:PutBucketObjectLockConfiguration`. The S3
+    logging guide says a destination must not have Requester Pays enabled, and that a
+    bucket with Object Lock enabled cannot be a destination. I had picked the ten
+    actions from memory of "the security settings" and never looked for actions that
+    break logging. The list now lives in `modules/secure-bucket/admin_lock_actions.json`,
+    which classifies all 34 non-read bucket actions in AWS's machine-readable S3
+    service reference (23 denied, 11 not, each with a reason). That adds replication,
+    inventory, notifications, metadata export, tagging and ABAC as well. The terraform
+    test compares the policy with that file instead of a count of ten, and names the
+    logging breakers explicitly. Before: the new test run failed against the old list
+    (`47 passed, 1 failed`). After: `48 passed`. A mutation test deletes Requester Pays
+    from the file and requires the run to fail.
+31. **The documented deployment could not switch on the optional protections.**
+    `examples/secure` neither declared nor forwarded `kms_key_arn`,
+    `reader_external_id`, `reader_permissions_boundary_arn` or `admin_role_arns`, yet
+    `docs/deploy-with-oidc.md` told the reader to set the boundary in `production.tfvars`.
+    A deploy role that enforces the documented boundary would have refused to create
+    the reader role. The root now declares all four with the module's defaults and
+    forwards them. `examples/secure/tests/optional_inputs.tftest.hcl` reads three new
+    module outputs derived from the planned resources. Before, against the old root:
+    `1 passed, 2 failed, 2 skipped`. After: `5 passed`. The scanned example's inputs
+    are unchanged; `demo.py` now also runs this suite.
+32. **Tag coverage was one failure mode per tag.** Owner was tested only as missing,
+    Environment only as empty and DataClassification only as whitespace, so dropping
+    one tag's non-blank check could go unnoticed. Six more single-defect IAM policies
+    in `rule_cases.tf` complete the 3 x 3 grid, each with its own expected pair.
+    `test_tag_case_resource_carries_exactly_that_defect` reads the planned tags, so
+    the table in the test cannot drift from the fixture. I chose the fixture over a
+    unit test of the YAML rule because a YAML rule cannot be unit-tested without
+    running Checkov anyway. Checked once by hand: with Owner's non-blank condition
+    removed from a scratch copy of the rule, the empty and whitespace-only Owner cases
+    PASS and only the missing-Owner case still fails, which is all round 2's fixture
+    had. With the real rule all three fail.
+
+### Round 3: my own failures
+
+33. **Two fixes each cost the HCL scan results, and I nearly committed the new count
+    without asking why.** After the first regenerated run the secure HCL scan showed 45
+    passed, not 49, though its inputs had not changed. Scanning combinations isolated
+    two causes. Reading the action list with `file()` in `main.tf` made both bucket
+    policies unreadable to Checkov's HCL evaluator, losing `CKV_AWS_70` twice. The JSON
+    stays the source of record, but `main.tf` now holds a literal copy, and
+    `test_main_tf_list_is_exactly_the_files_denied_list` requires the two to match.
+    Forwarding `kms_key_arn` (default null) through the example root lost `CKV_AWS_19`
+    on the data bucket and `CKV2_AWS_40` on the reader policy. Writing the nulls into the
+    tfvars did not help. That cost is accepted and stated in the README; both still pass
+    in the plan scan (`test_checks_the_hcl_scan_cannot_see_still_pass_in_the_plan_scan`).
+    The HCL scan settles at 47.
+34. **Wrote a raw tab into a fixture.** The script that generated the whitespace-only
+    Environment value wrote a literal tab inside the string. Terraform accepts it, but
+    an invisible character in a test fixture is a trap for the next reader. Replaced
+    with spaces.
+35. **Wrote a scanner's output into its own rules folder.** For the hand check in entry
+    32, the first run put Checkov's JSON output inside the scratch rules folder. Checkov
+    loads every `.json` file there as a policy, read its own empty output file, and
+    crashed. Output now goes elsewhere.
 
 ## 5. Verification
 

@@ -12,6 +12,12 @@
     {"id": "CKV2_CB_2", "resource": "aws_iam_policy.admin", "custom": true, "catches": "Owner tag missing."},
     {"id": "CKV2_CB_2", "resource": "aws_iam_role.anyone", "custom": true, "catches": "Environment tag present but empty."},
     {"id": "CKV2_CB_2", "resource": "aws_s3_bucket.forgotten", "custom": true, "catches": "DataClassification tag present but only whitespace."},
+    {"id": "CKV2_CB_2", "resource": "aws_iam_policy.tag_owner_empty", "custom": true, "catches": "Owner tag present but empty."},
+    {"id": "CKV2_CB_2", "resource": "aws_iam_policy.tag_owner_whitespace", "custom": true, "catches": "Owner tag present but only whitespace."},
+    {"id": "CKV2_CB_2", "resource": "aws_iam_policy.tag_environment_missing", "custom": true, "catches": "Environment tag missing."},
+    {"id": "CKV2_CB_2", "resource": "aws_iam_policy.tag_environment_whitespace", "custom": true, "catches": "Environment tag present but only whitespace."},
+    {"id": "CKV2_CB_2", "resource": "aws_iam_policy.tag_classification_missing", "custom": true, "catches": "DataClassification tag missing."},
+    {"id": "CKV2_CB_2", "resource": "aws_iam_policy.tag_classification_empty", "custom": true, "catches": "DataClassification tag present but empty."},
 
     {"id": "CKV2_CB_3", "resource": "aws_s3_bucket.forgotten", "custom": true, "catches": "No bucket policy, so nothing refuses plain HTTP."},
 

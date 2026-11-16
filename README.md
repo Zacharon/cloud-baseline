@@ -62,7 +62,10 @@ None of the security settings is a module input. A caller cannot turn off the pu
 access block or the TLS rule by passing a variable. They would have to edit the module,
 and the gate reads the module. The optional inputs only add restrictions: a KMS key,
 an external ID for cross-account readers, a permissions boundary for the reader role,
-and `admin_role_arns`, described under "To apply this for real".
+and `admin_role_arns`, described under "To apply this for real". `examples/secure`
+declares and forwards all four with the module's defaults, so the scanned example is
+unchanged, and `examples/secure/tests/optional_inputs.tftest.hcl` shows each one
+reaching the module.
 
 "Bucket policy's only Allow" is exact, not "only log delivery can write". The log
 bucket policy grants nothing except log delivery, but an identity in the same account
@@ -116,7 +119,11 @@ The plan scan earned its place during the build. Scanning the HCL alone, Checkov
 conditional expression it did not resolve. On the plan, where the value is plainly
 `AES256`, the same check fired and had to be answered with a written suppression.
 Some built-in IAM policy checks, `CKV_AWS_355` and `CKV_AWS_290` among them, gave no
-result at all on the HCL and were only evaluated on the plan.
+result at all on the HCL and were only evaluated on the plan. Forwarding the optional
+inputs through `examples/secure` cost the HCL scan two more: `CKV_AWS_19` on the data
+bucket and `CKV2_AWS_40` on the reader policy both depend on `kms_key_arn`, and
+Checkov's HCL evaluator does not resolve a root variable whose default is null. The
+plan scan still evaluates and passes both.
 
 ## Control table
 
@@ -143,7 +150,7 @@ plan scan only (see "The custom rules").
 | Old versions and failed uploads are cleaned up | `aws_s3_bucket_lifecycle_configuration.this`, `.logs` | `lifecycle_rules_are_set` | `CKV2_AWS_61`, `CKV_AWS_300` |
 | The reader can list and read one bucket and nothing else | `aws_iam_policy.reader` | `reader_policy_is_least_privilege` | `CKV_AWS_62`, `CKV_AWS_63` |
 | Only named principals can become the reader, and other accounts need an external ID | `aws_iam_role.reader`, validations on `var.reader_principal_arns` | `reader_role_trusts_only_named_principals`, `rejects_wildcard_reader_principal`, `rejects_account_root_reader_principal`, `rejects_cross_account_reader_without_external_id`, `external_id_is_required_in_the_trust_policy_when_set` | `CKV_AWS_60` |
-| Optional: only named admin roles can change either bucket's settings, delete versions or delete logs | `local.bucket_admin_statements`, `local.log_bucket_admin_statements` | `admin_lock_denies_everyone_but_the_named_roles`, `no_admin_lock_by_default`, `rejects_wildcard_admin_role` | None (off in the scanned example) |
+| Optional: only named admin roles can change either bucket's settings (including Requester Pays and Object Lock, which would stop log delivery), delete versions or delete logs | `local.bucket_admin_statements`, `local.log_bucket_admin_statements`, actions from `admin_lock_actions.json` | `admin_lock_denies_everyone_but_the_named_roles`, `no_admin_lock_by_default`, `rejects_wildcard_admin_role` | None (off in the scanned example) |
 | Every resource is tagged with a non-blank owner, environment and data classification | validation on `var.tags`, `local.tags` | `required_tags_reach_every_taggable_resource`, `rejects_missing_required_tag`, `rejects_blank_required_tag` | `CKV2_CB_2` *custom* |
 | Bucket names avoid the prefixes and suffixes AWS reserves | validation on `var.bucket_name` | `rejects_reserved_prefix_xn`, `rejects_reserved_suffix_x_s3`, `rejects_reserved_suffix_an` | None |
 | A destroy cannot silently delete objects | `force_destroy = false` on both buckets | `buckets_cannot_be_force_destroyed` | None |
@@ -177,17 +184,18 @@ Tools: Terraform 1.17.2, AWS provider 6.73.0, Checkov 3.4.5, Trivy 0.76.2, TFLin
 | secure | terraform init (lock file read-only) | pass | pass | ok | providers match the lock file |
 | secure | terraform validate | pass | pass | ok | configuration is valid |
 | secure | tflint | pass | pass | ok | no issues |
+| secure | terraform test (mocked provider) | pass | pass | ok | 5 passed, 0 failed, 0 errored, 0 skipped |
 | insecure | terraform init (lock file read-only) | pass | pass | ok | providers match the lock file |
 | insecure | terraform validate | pass | pass | ok | configuration is valid |
 | insecure | tflint | pass | pass | ok | no issues |
 | insecure | terraform test (mocked provider) | pass | pass | ok | 2 passed, 0 failed, 0 errored, 0 skipped |
 | secure | terraform plan (offline, no credentials) | pass | pass | ok | plan produced: 18 AWS resources to create |
-| secure | Checkov (HCL) | pass | pass | ok | 49 passed, 0 failed, 6 suppressed; custom rules passed on 8 of 8 resources they apply to; 2 deferred to the plan scan: CKV_CB_4 on module.bucket.aws_s3_bucket_policy.logs, CKV_CB_4 on module.bucket.aws_s3_bucket_policy.this |
+| secure | Checkov (HCL) | pass | pass | ok | 47 passed, 0 failed, 6 suppressed; custom rules passed on 8 of 8 resources they apply to; 2 deferred to the plan scan: CKV_CB_4 on module.bucket.aws_s3_bucket_policy.logs, CKV_CB_4 on module.bucket.aws_s3_bucket_policy.this |
 | secure | Checkov (plan JSON) | pass | pass | ok | 58 passed, 0 failed, 6 suppressed; custom rules passed on 10 of 10 resources they apply to |
 | secure | Trivy config (HCL) | pass | pass | ok | 59 passed, 0 failed, 2 suppressed |
-| insecure | terraform plan (offline, no credentials) | pass | pass | ok | plan produced: 23 AWS resources to create |
-| insecure | Checkov (HCL) | fail | fail | ok | 68 passed, 111 failed, 0 suppressed; 35 of 35 expected findings failed |
-| insecure | Checkov (plan JSON) | fail | fail | ok | 68 passed, 111 failed, 0 suppressed; 35 of 35 expected findings failed |
+| insecure | terraform plan (offline, no credentials) | pass | pass | ok | plan produced: 29 AWS resources to create |
+| insecure | Checkov (HCL) | fail | fail | ok | 122 passed, 117 failed, 0 suppressed; 41 of 41 expected findings failed |
+| insecure | Checkov (plan JSON) | fail | fail | ok | 122 passed, 117 failed, 0 suppressed; 41 of 41 expected findings failed |
 | insecure | Trivy config (HCL) | fail | fail | ok | 52 passed, 56 failed, 0 suppressed; 15 of 15 expected findings failed |
 
 #### Negative control: checks that must fail on `examples/insecure`
@@ -204,6 +212,12 @@ Tools: Terraform 1.17.2, AWS provider 6.73.0, Checkov 3.4.5, Trivy 0.76.2, TFLin
 | checkov | `CKV2_CB_2` | custom | `aws_iam_policy.admin` | Owner tag missing. | FAILED | FAILED |
 | checkov | `CKV2_CB_2` | custom | `aws_iam_role.anyone` | Environment tag present but empty. | FAILED | FAILED |
 | checkov | `CKV2_CB_2` | custom | `aws_s3_bucket.forgotten` | DataClassification tag present but only whitespace. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_owner_empty` | Owner tag present but empty. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_owner_whitespace` | Owner tag present but only whitespace. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_environment_missing` | Environment tag missing. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_environment_whitespace` | Environment tag present but only whitespace. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_classification_missing` | DataClassification tag missing. | FAILED | FAILED |
+| checkov | `CKV2_CB_2` | custom | `aws_iam_policy.tag_classification_empty` | DataClassification tag present but empty. | FAILED | FAILED |
 | checkov | `CKV2_CB_3` | custom | `aws_s3_bucket.forgotten` | No bucket policy, so nothing refuses plain HTTP. | FAILED | FAILED |
 | checkov | `CKV_CB_4` | custom | `aws_s3_bucket_policy.public` | No statement denying requests when aws:SecureTransport is false. | FAILED | FAILED |
 | checkov | `CKV_CB_4` | custom | `aws_s3_bucket_policy.tls_prefix_only` | TLS deny covers one prefix, not every object. | FAILED | FAILED |
@@ -311,9 +325,10 @@ access block with every setting off, a second bucket with no protection at all, 
 anonymous-read bucket policy with no TLS rule, no versioning, no logging, missing and
 blank tags, and an IAM policy and role made of wildcards.
 [`rule_cases.tf`](examples/insecure/rule_cases.tf) isolates one defect per resource for
-the custom rules: each public access block setting off on its own, and three TLS denies
+the custom rules: each public access block setting off on its own, three TLS denies
 that look right but are not (one prefix only, narrowed by a source-IP condition, naming
-a different bucket).
+a different bucket), and the remaining tag cases, so that each required tag is tested
+missing, empty and whitespace-only on its own resource.
 
 - It is never part of the secure scan path.
 - [`expected_findings.json`](examples/insecure/expected_findings.json) lists each
@@ -409,9 +424,14 @@ This has not been done. What it would take:
      policy in `iam.tf`. Session names are not constrained either; an
      `sts:RoleSessionName` condition would do that.
    - `admin_role_arns`: **read the lockout warning first.** When set, every identity not
-     in the list is denied changing either bucket's policy, public access block,
-     versioning, logging, encryption, lifecycle, ownership controls, ACL, or deleting
-     the bucket, plus permanently deleting object versions and deleting access logs.
+     in the list is denied the bucket-configuration actions in
+     [`admin_lock_actions.json`](modules/secure-bucket/admin_lock_actions.json), on
+     both buckets, plus permanently deleting object versions and deleting access logs.
+     That file classifies every non-read bucket action in AWS's S3 service reference,
+     with a reason for each one denied or left alone. It includes Requester Pays and
+     Object Lock, which the S3 logging guide says would stop log delivery, and
+     replication, inventory, notifications and metadata export, which send data or
+     object keys outside these controls.
      That includes the role running Terraform, unless it is listed, and its next apply
      would fail. If the list is wrong, AWS documents one way back in: sign in as the
      account root user and delete the bucket policy.

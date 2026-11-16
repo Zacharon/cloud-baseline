@@ -61,6 +61,13 @@ def test_hcl_scan_passes_every_pair_except_the_named_deferrals(steps):
     assert details["failed"] == 0, "a deferred pair may be UNKNOWN in the HCL scan, never FAILED"
 
 
+def test_checks_the_hcl_scan_cannot_see_still_pass_in_the_plan_scan(steps):
+    """Forwarding kms_key_arn (default null) through the example root leaves these two
+    unreadable to Checkov's HCL evaluator. The README says the plan scan covers them."""
+    plan_passed = set(steps[("secure", "Checkov (plan JSON)")]["details"]["passed_check_ids"])
+    assert {"CKV_AWS_19", "CKV2_AWS_40", "CKV_AWS_70"} <= plan_passed
+
+
 def test_deferral_list_is_exactly_the_two_module_policies():
     """The exception is narrow and named. Widening it should be a visible change."""
     assert set(demo.DEFERRED_TO_PLAN_SCAN) == {
