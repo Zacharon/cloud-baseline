@@ -1,0 +1,124 @@
+{
+  "note": "Checks the policy gate must report as FAILED on examples/insecure. demo.py and tests/test_negative_control.py fail the build if any of these is missing. Every Checkov ID must fail in both the HCL scan and the plan scan.",
+  "checkov": [
+    {
+      "id": "CKV2_CB_1",
+      "custom": true,
+      "catches": "Bucket 'public' has a public access block with every setting off. Bucket 'forgotten' has none."
+    },
+    {
+      "id": "CKV2_CB_2",
+      "custom": true,
+      "catches": "No bucket, role or policy carries the Owner, Environment and DataClassification tags."
+    },
+    {
+      "id": "CKV2_CB_3",
+      "custom": true,
+      "catches": "Bucket 'forgotten' has no bucket policy, so nothing refuses plain HTTP."
+    },
+    {
+      "id": "CKV_CB_4",
+      "custom": true,
+      "catches": "The policy on bucket 'public' has no statement denying requests when aws:SecureTransport is false."
+    },
+    {
+      "id": "CKV_AWS_53",
+      "custom": false,
+      "catches": "block_public_acls = false"
+    },
+    {
+      "id": "CKV_AWS_54",
+      "custom": false,
+      "catches": "block_public_policy = false"
+    },
+    {
+      "id": "CKV_AWS_55",
+      "custom": false,
+      "catches": "ignore_public_acls = false"
+    },
+    {
+      "id": "CKV_AWS_56",
+      "custom": false,
+      "catches": "restrict_public_buckets = false"
+    },
+    {
+      "id": "CKV2_AWS_6",
+      "custom": false,
+      "catches": "Buckets without an effective public access block."
+    },
+    {
+      "id": "CKV_AWS_20",
+      "custom": false,
+      "catches": "acl = \"public-read\" on bucket 'public'."
+    },
+    {
+      "id": "CKV2_AWS_65",
+      "custom": false,
+      "catches": "object_ownership = \"BucketOwnerPreferred\" leaves ACLs enabled."
+    },
+    {
+      "id": "CKV_AWS_70",
+      "custom": false,
+      "catches": "Bucket policy allows s3:GetObject to Principal \"*\"."
+    },
+    {
+      "id": "CKV_AWS_21",
+      "custom": false,
+      "catches": "No versioning on either bucket."
+    },
+    {
+      "id": "CKV_AWS_18",
+      "custom": false,
+      "catches": "No access logging on either bucket."
+    },
+    {
+      "id": "CKV_AWS_62",
+      "custom": false,
+      "catches": "IAM policy allows Action \"*\" on Resource \"*\" (full admin)."
+    },
+    {
+      "id": "CKV_AWS_63",
+      "custom": false,
+      "catches": "IAM policy uses \"*\" as its action."
+    },
+    {
+      "id": "CKV_AWS_60",
+      "custom": false,
+      "catches": "Role trust policy lets Principal AWS \"*\" assume the role."
+    }
+  ],
+  "trivy": [
+    {
+      "id": "AWS-0086",
+      "catches": "Public ACLs are not blocked."
+    },
+    {
+      "id": "AWS-0087",
+      "catches": "Public bucket policies are not blocked."
+    },
+    {
+      "id": "AWS-0091",
+      "catches": "Public ACLs are not ignored."
+    },
+    {
+      "id": "AWS-0093",
+      "catches": "Public buckets are not restricted."
+    },
+    {
+      "id": "AWS-0094",
+      "catches": "Bucket 'forgotten' has no public access block at all."
+    },
+    {
+      "id": "AWS-0092",
+      "catches": "acl = \"public-read\" on bucket 'public'."
+    },
+    {
+      "id": "AWS-0090",
+      "catches": "No versioning on either bucket."
+    },
+    {
+      "id": "AWS-0089",
+      "catches": "No access logging on either bucket."
+    }
+  ]
+}
