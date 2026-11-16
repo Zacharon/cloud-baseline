@@ -32,19 +32,35 @@ checkable offline, and the README had to say what that leaves unproven.
 | `account_id` is an input | `data.aws_caller_identity` | That data source calls AWS STS, which would make a credential-less plan impossible. |
 | The reader gets `s3:ListBucket` and `s3:GetObject` only | Also `s3:GetObjectVersion`, `s3:GetBucketLocation` | Least privilege for "read the current objects". Anything more is a separate decision by whoever needs it. |
 | Reader principals must be specific role or user ARNs | Allow account-root ARNs | A root ARN trusts every identity in that account that has been granted `sts:AssumeRole`. Naming roles is narrower. |
+| A cross-account reader is rejected unless `reader_external_id` is set, and then the trust policy requires it | Accept any account silently; always require an external ID | Trusting another account should be a visible decision. Requiring an external ID only when it matters keeps the same-account case simple. MFA and session-name conditions are documented, not built: automation roles cannot present MFA. |
+| Optional `admin_role_arns`, empty by default, adds Deny statements on bucket-configuration actions, `s3:DeleteObjectVersion`, and log deletion for everyone else | Always on; document only; a separate "admin" module | Off by default because a wrong list locks people out (the README says how to recover). Implemented rather than only documented because it was a small, testable change. Action names were checked against AWS's machine-readable S3 service reference; the `ArnNotLike aws:PrincipalArn` form against the IAM docs. |
+| Optional `reader_permissions_boundary_arn` on the reader role | No boundary support | A deploy role that may only create roles carrying a boundary (`docs/deploy-with-oidc.md`) could not otherwise create the reader role. |
+| Bucket names refuse the AWS-reserved prefixes and suffixes | Leave it to S3 to reject at apply time | Fails at plan time instead, and the rule list is the documented one, checked 2026-11-16. |
+| Bucket policies use `bucket = aws_s3_bucket.<name>.bucket`, not `.id` | `.id` | The name is known at plan time; `.id` is not. Checkov passes `.id` to a rule as the literal reference string, so `CKV_CB_4` could not tell which bucket a policy belongs to. Observed in both scan modes. |
+| The module's two bucket policies are checked by `CKV_CB_4` in the plan scan only, by a named two-entry exception in `demo.py` (`DEFERRED_TO_PLAN_SCAN`). Each must not FAIL in the HCL scan and must PASS in the plan scan | Drop the optional admin lock; two count-switched policy resources per bucket; require the HCL scan anyway and accept a red gate | A probe showed Checkov's HCL evaluator resolves a statement list only when it is a plain list literal. `concat()`, a conditional and a `for` expression all stay unevaluated text. An optional statement therefore cannot be read in the HCL scan. The plan holds the resolved JSON, so it is the right place to judge these two. The exception is listed, reasoned and pinned by a test; every other pair must pass in both scans. This partly departs from review finding 2 as written, with that probe as the evidence. |
 
 ### Encryption: SSE-S3 by default, SSE-KMS opt-in
 
 | Option | For | Against |
 |---|---|---|
 | SSE-S3 (`AES256`), **the default here** | No key charge, so it stays inside a free-tier budget. No extra permission for readers. It is what S3 applies anyway. | The key is managed entirely by AWS. No separate key policy, no per-key audit trail in CloudTrail, no way to cut off access by disabling a key. |
-| SSE-KMS with a customer-managed key, **opt-in via `kms_key_arn`** | A second, independent access control (the key policy). Key use is logged. The key can be disabled or rotated on your schedule. | About 1 USD a month per key, prorated hourly, plus request charges past the free allowance (KMS pricing page, checked 2026-11-16). Readers also need `kms:Decrypt`, which the module adds only in this mode. |
+| SSE-KMS with an existing customer-managed key, **opt-in via `kms_key_arn`** | A second, independent access control (the key policy). Key use is logged. The key can be disabled or rotated on your schedule. | A key costs about 1 USD a month, prorated hourly, if one is created for this; `kms_key_arn` itself only selects an existing key. KMS request charges apply past the free allowance (KMS pricing page, checked 2026-11-16). Readers also need `kms:Decrypt`, which the module adds only in this mode. |
 
 The default is SSE-S3 because the brief targets a free tier and a recurring key charge
 is the wrong default for a portfolio project someone might actually apply. The module
 does not create a KMS key: a key should outlive any one bucket and be owned by whoever
 owns key policy. When `kms_key_arn` is set the data bucket uses it with S3 Bucket Keys
 on, to reduce KMS request charges.
+
+The reader's `kms:Decrypt` is conditioned on `kms:ViaService = s3.<region>.amazonaws.com`
+(the region taken from the key ARN, since SSE-KMS requires the key to be in the bucket's
+region) and on `kms:EncryptionContext:aws:s3:arn` matching this bucket. The S3 docs say
+that with S3 Bucket Keys the encryption context is the bucket ARN, not the object ARN;
+the condition also accepts `<bucket ARN>/*` for any object written with Bucket Keys
+turned off for that request. A shared key is therefore usable by the reader only through
+S3, for this bucket. This is reasoning from the documentation; no AWS authorization was
+observed. Prerequisite, not done by the module: the key policy must allow this account's
+IAM policies to grant `kms:Decrypt`, or name the reader role.
 
 The log bucket is always SSE-S3. S3 does not support SSE-KMS on a server access logging
 destination bucket. Trivy's own description of its check `AWS-0132` says the same.
@@ -71,7 +87,11 @@ inline with these reasons.
 | Trivy as a second scanner, built-in rules only | Custom Rego rules for Trivy too | A second opinion from an independent rule set, for little cost. Custom rules in two languages for two scanners would be scope creep. |
 | TFLint with only its bundled Terraform ruleset | Add the AWS ruleset plugin | The AWS ruleset is a download and mostly validates values such as instance types. It adds little for S3 and IAM. |
 | Four custom rules (`CKV2_CB_1` to `CKV2_CB_3` in YAML, `CKV_CB_4` in Python) | Fewer | Each fills a gap found by reading the built-in check's source, stated in the README. The Python one exists because a YAML rule cannot parse a JSON policy string. |
-| The gate requires each custom rule to appear among the PASSED checks on the secure example | Only require zero failures | A rule that fails to load, or returns "unknown", produces zero failures too. Requiring a pass proves it ran. |
+| The gate requires each custom rule to PASS on every resource it applies to, in both Checkov scans of the secure example, and to give a definite result on every such resource of the insecure example. The resources are listed from the plan | Require the rule ID to appear among the passed checks; only require zero failures | A rule that fails to load, or returns UNKNOWN, produces zero failures, and Checkov does not report UNKNOWN at all. Checking by rule ID let one resource's pass hide another resource's UNKNOWN (section 4). Per resource, nothing can hide. |
+| `CKV_CB_4` requires the deny to cover the bucket it is attached to and all of its objects, and rejects any narrowing condition. The one accepted extra is `BoolIfExists aws:PrincipalIsAWSService = false` | Accept any statement that mentions `aws:SecureTransport` | A deny on one prefix, on another bucket, or only from one network looks right and protects little. The exemption is the documented way to keep AWS service principals such as log delivery from being blocked; it must be `BoolIfExists`, because a plain `Bool` is false for anonymous requests and would switch the deny off for them. |
+| The log bucket's transport denies carry that exemption; the data bucket's do not | Exempt both; exempt neither | The S3 logging guide warns that Deny statements must not prevent log delivery. Nothing on AWS's side needs plain HTTP to the data bucket. That log delivery would otherwise have been blocked is not established: AWS does not say whether it uses TLS. The exemption grants nothing, because the policy's only Allow is for log delivery. |
+| Logging depends on the log bucket's policy | Rely on implicit ordering | Nothing orders them otherwise, and the pinned provider retries `PutBucketLogging` only on `NoSuchBucket` (read in its source). Whether S3 would reject the call without the policy is not documented, so this is a reasoned precaution. |
+| A branch ruleset JSON is committed, requiring the workflow's one job by name and the GitHub Actions app ID, and is not applied | Rely on CI alone; apply it now | A check nobody is required to pass blocks nothing. Applying it needs a pushed repository and the owner's account, so the command is documented. A test keeps the required names equal to the job names. |
 | Suppressions are inline, per resource, with a reason. No global skip list, no `.trivyignore` | `skip-check` in `.checkov.yaml`; `.trivyignore.yaml` | A global skip hides the check on every resource, including future ones. Inline, the reason sits next to the thing it excuses, and a test can require it. |
 | Any failed check of any severity fails the gate | Fail on HIGH and above | The secure path is small enough to hold to zero. A threshold is a suppression without a reason. |
 | Trivy's rule bundle is pinned by digest in `trivy.yaml`; Checkov by version | Let each fetch its latest rules | Otherwise the same commit could pass today and fail next month, and the committed report would not be reproducible. The price is that new rules arrive only when someone bumps the pin. |
@@ -81,7 +101,7 @@ inline with these reasons.
 | Decision | Alternatives | Why |
 |---|---|---|
 | `examples/insecure` is standalone resources, not the module | Call the module with bad inputs | The module cannot be made insecure through inputs. That is the point of it. |
-| The expected failing checks are listed in `examples/insecure/expected_findings.json` | Only require "some failure" | "The gate failed" is weak. A scanner can fail for the wrong reason. Naming the checks, including all four custom rules, makes the control specific. |
+| The expected findings are listed in `examples/insecure/expected_findings.json` as `(check, resource)` pairs, one per planted defect, and `rule_cases.tf` isolates one defect per resource for each custom rule | Only require "some failure"; list check IDs | "The gate failed" is weak, and a check ID alone is too: a rule can stop catching one defect while it still fails on another resource. One pair per defect makes each defect its own assertion. |
 | The insecure example is valid, formatted, lint-clean and plannable | A plan-time precondition that blocks it | The plan scan needs a negative control too, and that needs a plan. It also makes a point: nothing but the policy gate stops this configuration. |
 | An apply guard: a `terraform_data` postcondition that is unknown at plan time and false at apply time, with every AWS resource depending on it | Warnings only | A reader with real credentials could otherwise create a public bucket by running one command in the wrong folder. |
 | The guard is proven with one `terraform test` run using `command = apply` against a mocked provider | Leave the guard unproven | A guard nobody has seen work is a comment. This is the only apply-mode run in the repository. The provider is mocked and the environment carries no credentials, so it creates nothing. In verbose output the state after the refused apply holds only the guard resource. |
@@ -205,6 +225,123 @@ Real failures from the build, in the order they happened.
 The build was also interrupted twice by a usage limit. Each time, the state on disk
 was re-checked before anything else was done, and no step was assumed complete.
 
+### Round 2: caught by the cross-vendor review
+
+An independent review by a different vendor's model (GPT-6.1 Sol) of commit `3c83844`
+returned CHANGES. Every finding was re-checked here before it was fixed. These are the
+AI's mistakes that review caught; none is an owner correction.
+
+15. **`CKV_CB_4` accepted TLS denies that protect little.** It passed a deny covering
+    only `<bucket>/protected-only/*`, a deny narrowed by an extra source-IP condition,
+    and (found while checking) a deny naming a different bucket: it never compared the
+    statement's resources with the bucket the policy is attached to. Reproduced, then
+    fixed in `policy/checkov/cb_4_tls_only_bucket_policy.py` (`covers_whole_bucket`,
+    `condition_is_exactly_tls`, `bucket_name`). Against the unit tests as first written
+    the old rule failed 15 of 37; against the final 39 it fails 17. The new rule passes
+    all 39. (A commit message first said "15 of 39", a number I had not observed. It was
+    corrected before anything else was committed.)
+16. **Custom-rule coverage was checked by rule ID across the whole scan.** One policy
+    passing `CKV_CB_4` could hide another returning UNKNOWN. `demo.py` now lists each
+    custom rule's resources from the plan (`applicable_custom_pairs`) and `judge_scan`
+    requires every `(rule, resource)` pair to pass on the secure example and to give a
+    definite result on the insecure one. The new check found a real case on its first
+    run (entry 27).
+17. **The negative control asserted check IDs, not resources.** `CKV2_CB_1` could have
+    stopped catching the false flags on `public` while still failing on `forgotten`.
+    `expected_findings.json` now holds 35 Checkov and 15 Trivy `(check, resource)`
+    pairs, one per defect; `rule_cases.tf` isolates each public access block setting
+    and three kinds of too-narrow TLS deny on their own resources.
+18. **The optional KMS grant was unconditioned `kms:Decrypt` on the key.** With a shared
+    key that reaches beyond this bucket. Now conditioned on `kms:ViaService` and the S3
+    encryption context, checked against the S3 docs (with Bucket Keys the context is the
+    bucket ARN). Asserted by `kms_decrypt_is_limited_to_this_bucket_through_s3`.
+19. **Logging had no ordering against the log bucket's policy.** Confirmed in the
+    provider source that `PutBucketLogging` is retried only on `NoSuchBucket`. Added
+    `depends_on`; asserted from the plan's configuration in
+    `test_logging_is_ordered_after_the_log_bucket_policy`. Whether S3 would have
+    rejected the call is not established, so this is recorded as reasoned.
+20. **The log bucket's transport denies also applied to AWS service principals.** The
+    S3 logging guide says Deny statements must not prevent log delivery. Added the
+    documented `BoolIfExists aws:PrincipalIsAWSService = false` exemption to those two
+    denies only. I chose `BoolIfExists` deliberately: a plain `Bool` is false for
+    anonymous requests and would have switched the deny off for them. `CKV_CB_4`
+    accepts exactly that form and rejects the plain `Bool` one.
+21. **Two wrong wordings.** The README said "only log delivery may write" to the log
+    bucket, and a suppression reason called its policy "Deny-only". Both false: log
+    delivery is the bucket policy's only Allow, and same-account identities can still
+    get write access through IAM.
+22. **`CKV2_CB_2` accepted empty and whitespace tag values.** It now needs `exists`
+    plus a non-blank `regex_match` per tag. Both are needed: Checkov compares
+    `str(value)`, so a missing tag becomes `"None"` and would match a regex alone.
+    The insecure example now has a missing, an empty and a whitespace-only tag.
+23. **The bucket-name validation accepted AWS-reserved names** such as `xn--bad` and
+    names ending `--x-s3`. The rule list was re-read from the current S3 naming page;
+    eight validation runs cover each prefix and suffix.
+24. **The OIDC doc assumed the legacy name-only `sub` claim.** GitHub's reference says
+    repositories created after 15 July 2026 use an immutable subject with owner and
+    repository IDs. The doc now says to match the real format and explains that an
+    environment subject restricts repository and environment only, not branch or
+    workflow. The KMS cost wording also implied `kms_key_arn` creates a key; it selects
+    an existing one.
+25. **The opening sentence implied an apply path** ("stops an insecure version of it
+    before anything is applied"). Found by a separate agent reading the README.
+    Reworded: the gate rejects an insecure configuration offline, and there is no
+    apply path.
+
+### Round 2: found by the threat-model pass
+
+A threat model of this repository at commit `3c83844` raised five findings. Checked here
+first, then fixed. None is an owner correction.
+
+- **F-CB-1, MEDIUM: any in-account identity with broad S3 rights could undo the
+  controls.** Implemented the optional `admin_role_arns` lock rather than only
+  documenting it. Action names checked against AWS's machine-readable S3 service
+  reference; the `ArnNotLike aws:PrincipalArn` form and its behaviour when the key is
+  missing (true, so anonymous requests are denied too) against the IAM docs; the
+  root-user recovery path against the S3 troubleshooting page.
+- **F-CB-2, MEDIUM: the data bucket policy restricts transport, not who may read.**
+  Stated under Known limits, with the note that the admin lock's pattern extends to
+  reads. Not built.
+- **F-CB-3, MEDIUM: the documented deploy path trusted any branch, applied an unscanned
+  plan, and had no permissions boundary.** `docs/deploy-with-oidc.md` now restricts the
+  environment to `main` with deployment-branch rules, scans the saved plan before
+  applying that same file, and requires a boundary on the deploy role and on any role
+  it creates. The module gained `reader_permissions_boundary_arn` so that last rule
+  can work. Documentation only; nothing is wired up.
+- **F-CB-4, MEDIUM: the CI gate blocked nothing without a branch ruleset.** Added
+  `.github/rulesets/main.json` and a test that its required check names equal the
+  workflow's job names. Not applied; the command is in the README.
+- **F-CB-5, LOW: the reader trust policy had no conditions.** Cross-account principals
+  are now rejected unless `reader_external_id` is set. MFA and session-name options
+  are documented, not built.
+
+### Round 2: my own failures
+
+26. **Wrote a regex Terraform cannot compile.** The external-ID validation used
+    `{2,1224}`; Terraform's RE2 engine refuses a repeat count above 1000, so `can()`
+    was always false and a valid ID was rejected (`45 passed, 1 failed, 1 skipped`).
+    The length is now checked outside the regex.
+27. **Made the policies unreadable to the HCL scan, then misread my own probe.**
+    Adding the admin lock with `concat()` left Checkov's HCL evaluator with an
+    unevaluated string, so `CKV_CB_4` returned UNKNOWN on both module policies. The new
+    per-resource check reported it at once ("custom rules passed on 8 of 10
+    resources"); under the old by-ID check the plan scan's pass would have hidden it.
+    I then probed alternative shapes, but printed only the type of the whole policy
+    document. `{"Statement": "concat(...)"}` is a dict too, so every shape looked
+    resolved. I restructured the module on that basis and the next gate run still
+    failed. A second probe that printed the type of the statement list itself showed
+    only a plain list literal resolves. The module keeps the readable
+    statement-per-local layout; the two policies are judged in the plan scan by a
+    named exception (section 2, Policy gate).
+29. **The rule called an unreadable policy FAILED.** With the statement list still an
+    expression, `CKV_CB_4` iterated over the characters of a string and reported
+    FAILED. A wrong FAIL is caught by the gate, but it is not an honest result: that
+    is UNKNOWN. `load_policy` now returns nothing for an unevaluated statement list;
+    two unit tests pin it.
+28. **Repeated the round-1 shell mistake.** Two heredoc-driven edit commands failed on
+    quoting or on a wrong regex. Neither changed a file (checked each time with `git
+    status`); the edits were redone with the editor.
+
 ## 5. Verification
 
 Every number in the README sits in the block between the `GENERATED RESULTS` markers,
@@ -220,7 +357,11 @@ python -m pytest        # includes tests that the committed block and reports ma
 |---|---|
 | The results block (every step, counts, tool versions) | `python demo.py`, then `python -m pytest tests/test_readme.py tests/test_demo.py` |
 | The gate passes on the secure example | `python -m pytest tests/test_secure_gate.py` |
-| The gate fails on the insecure example with every expected check, including the custom rules | `python -m pytest tests/test_negative_control.py` |
+| The gate fails on the insecure example with every expected `(check, resource)` pair, including the custom rules | `python -m pytest tests/test_negative_control.py` |
+| Each custom rule passed on every secure resource it applies to, in both scans | `python -m pytest tests/test_secure_gate.py -k custom` |
+| `CKV2_AWS_6` misses a block whose only fault is `ignore_public_acls` or `restrict_public_buckets` | `python -m pytest tests/test_negative_control.py -k built_in_check_misses` |
+| Logging is ordered after the log bucket's policy | `python -m pytest tests/test_secure_gate.py -k logging_is_ordered` |
+| The ruleset requires exactly the workflow's check names | `python -m pytest tests/test_workflow.py -k ruleset` |
 | The insecure example cannot be applied | `terraform -chdir=examples/insecure test` (run `terraform init` there first) |
 | Every `terraform test` run and check ID in the control table exists and passed | `python -m pytest tests/test_readme.py` |
 | Security properties of the module, and rejected inputs | `terraform -chdir=modules/secure-bucket test` |

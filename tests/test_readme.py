@@ -45,12 +45,16 @@ def test_named_terraform_test_runs_exist_and_passed(steps, row):
 
 @pytest.mark.parametrize("row", ROWS, ids=lambda r: r[0][:40])
 def test_named_policy_checks_passed_on_the_secure_example(steps, row):
-    checkov_passed = set(steps[("secure", "Checkov (HCL)")]["details"]["passed_check_ids"]) & set(
-        steps[("secure", "Checkov (plan JSON)")]["details"]["passed_check_ids"]
-    )
+    hcl_passed = set(steps[("secure", "Checkov (HCL)")]["details"]["passed_check_ids"])
+    plan_passed = set(steps[("secure", "Checkov (plan JSON)")]["details"]["passed_check_ids"])
+    # A rule whose every secure resource is in DEFERRED_TO_PLAN_SCAN is judged on the
+    # plan alone, as the README states. Everything else must pass in both scans.
+    plan_only = {rule for rule, _ in demo.DEFERRED_TO_PLAN_SCAN}
     trivy_passed = set(steps[("secure", "Trivy config (HCL)")]["details"]["passed_check_ids"])
     for check_id in re.findall(r"`(CKV2?_[A-Z]+_\d+)`", row[3]):
-        assert check_id in checkov_passed, f"README names {check_id}, which did not pass in both Checkov scans"
+        assert check_id in plan_passed, f"README names {check_id}, which did not pass in the plan scan"
+        if check_id not in plan_only:
+            assert check_id in hcl_passed, f"README names {check_id}, which did not pass in the HCL scan"
     for check_id in re.findall(r"`(AWS-\d{4})`", row[3]):
         assert check_id in trivy_passed, f"README names Trivy {check_id}, which did not pass"
 
