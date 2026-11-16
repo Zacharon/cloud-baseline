@@ -785,7 +785,9 @@ def run_all(terraform: str, tflint: str, trivy: str) -> dict[str, Any]:
         else:
             add(step_validate(terraform, target, directory))
         add(step_tflint(tflint, target, directory))
-        if target in ("module", "insecure"):
+        # Every directory has a terraform test suite: the module's properties, the
+        # example root's forwarding of optional inputs, and the insecure apply guard.
+        if target in ("module", "secure", "insecure"):
             if init["ok"]:
                 add(step_terraform_test(terraform, target, directory))
             else:

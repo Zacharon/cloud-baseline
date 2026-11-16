@@ -35,4 +35,11 @@ module "bucket" {
   account_id            = var.account_id
   reader_principal_arns = var.reader_principal_arns
   tags                  = var.tags
+
+  # The optional protections. Each defaults to the module's own default, so the
+  # scanned offline plan is unchanged; a real deployment sets them in its tfvars.
+  kms_key_arn                     = var.kms_key_arn
+  reader_external_id              = var.reader_external_id
+  reader_permissions_boundary_arn = var.reader_permissions_boundary_arn
+  admin_role_arns                 = var.admin_role_arns
 }

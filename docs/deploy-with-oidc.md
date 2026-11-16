@@ -113,9 +113,13 @@ itself, in step 4.
 }
 ```
 
-  The module supports this: set `reader_permissions_boundary_arn` to the boundary's
-  ARN in `production.tfvars`. If you also set `admin_role_arns`, the deploy role must be
-  in that list, or its next apply is denied by the bucket policy it wrote.
+  `examples/secure` declares and forwards this input, so set
+  `reader_permissions_boundary_arn` to the boundary's ARN in `production.tfvars`. The
+  same root also forwards `kms_key_arn`, `reader_external_id` and `admin_role_arns`;
+  each defaults to the module's default, and
+  `examples/secure/tests/optional_inputs.tftest.hcl` shows each one reaching the
+  module. If you set `admin_role_arns`, the deploy role must be in that list, or its
+  next apply is denied by the bucket policy it wrote.
 
 ### 4. The `production` environment: main only, with a reviewer
 
