@@ -3,83 +3,237 @@
   "aws_credentials_used": false,
   "negative_control": [
     {
-      "catches": "Bucket 'public' has a public access block with every setting off. Bucket 'forgotten' has none.",
+      "catches": "Public access block with all four settings off.",
       "custom": true,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV2_CB_1",
+      "resource": "aws_s3_bucket.public",
       "scanner": "checkov"
     },
     {
-      "catches": "No bucket, role or policy carries the Owner, Environment and DataClassification tags.",
+      "catches": "No public access block at all.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_1",
+      "resource": "aws_s3_bucket.forgotten",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Only block_public_acls is off.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_1",
+      "resource": "aws_s3_bucket.pab_acls_not_blocked",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Only block_public_policy is off.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_1",
+      "resource": "aws_s3_bucket.pab_policy_not_blocked",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Only ignore_public_acls is off. Built-in CKV2_AWS_6 does not check this setting.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_1",
+      "resource": "aws_s3_bucket.pab_acls_not_ignored",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Only restrict_public_buckets is off. Built-in CKV2_AWS_6 does not check this setting.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_1",
+      "resource": "aws_s3_bucket.pab_buckets_not_restricted",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "No tags at all.",
       "custom": true,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV2_CB_2",
+      "resource": "aws_s3_bucket.public",
       "scanner": "checkov"
     },
     {
-      "catches": "Bucket 'forgotten' has no bucket policy, so nothing refuses plain HTTP.",
+      "catches": "Owner tag missing.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_2",
+      "resource": "aws_iam_policy.admin",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Environment tag present but empty.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_2",
+      "resource": "aws_iam_role.anyone",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "DataClassification tag present but only whitespace.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_2",
+      "resource": "aws_s3_bucket.forgotten",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "No bucket policy, so nothing refuses plain HTTP.",
       "custom": true,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV2_CB_3",
+      "resource": "aws_s3_bucket.forgotten",
       "scanner": "checkov"
     },
     {
-      "catches": "The policy on bucket 'public' has no statement denying requests when aws:SecureTransport is false.",
+      "catches": "No statement denying requests when aws:SecureTransport is false.",
       "custom": true,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_CB_4",
+      "resource": "aws_s3_bucket_policy.public",
       "scanner": "checkov"
     },
     {
-      "catches": "block_public_acls = false",
+      "catches": "TLS deny covers one prefix, not every object.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_CB_4",
+      "resource": "aws_s3_bucket_policy.tls_prefix_only",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "TLS deny narrowed by an extra source-IP condition.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_CB_4",
+      "resource": "aws_s3_bucket_policy.tls_narrowed",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Complete TLS deny that names a different bucket.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_CB_4",
+      "resource": "aws_s3_bucket_policy.tls_wrong_bucket",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "block_public_acls = false (with the other three).",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_53",
+      "resource": "aws_s3_bucket_public_access_block.public",
       "scanner": "checkov"
     },
     {
-      "catches": "block_public_policy = false",
+      "catches": "block_public_acls = false on its own.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_53",
+      "resource": "aws_s3_bucket_public_access_block.pab_acls_not_blocked",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "block_public_policy = false (with the other three).",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_54",
+      "resource": "aws_s3_bucket_public_access_block.public",
       "scanner": "checkov"
     },
     {
-      "catches": "ignore_public_acls = false",
+      "catches": "block_public_policy = false on its own.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_54",
+      "resource": "aws_s3_bucket_public_access_block.pab_policy_not_blocked",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "ignore_public_acls = false (with the other three).",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_55",
+      "resource": "aws_s3_bucket_public_access_block.public",
       "scanner": "checkov"
     },
     {
-      "catches": "restrict_public_buckets = false",
+      "catches": "ignore_public_acls = false on its own.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_55",
+      "resource": "aws_s3_bucket_public_access_block.pab_acls_not_ignored",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "restrict_public_buckets = false (with the other three).",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_56",
+      "resource": "aws_s3_bucket_public_access_block.public",
       "scanner": "checkov"
     },
     {
-      "catches": "Buckets without an effective public access block.",
+      "catches": "restrict_public_buckets = false on its own.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_56",
+      "resource": "aws_s3_bucket_public_access_block.pab_buckets_not_restricted",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Public access block that blocks nothing.",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV2_AWS_6",
+      "resource": "aws_s3_bucket.public",
       "scanner": "checkov"
     },
     {
-      "catches": "acl = \"public-read\" on bucket 'public'.",
+      "catches": "No public access block.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_AWS_6",
+      "resource": "aws_s3_bucket.forgotten",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "acl = \"public-read\".",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_20",
+      "resource": "aws_s3_bucket.public",
       "scanner": "checkov"
     },
     {
@@ -88,6 +242,7 @@
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV2_AWS_65",
+      "resource": "aws_s3_bucket_ownership_controls.public",
       "scanner": "checkov"
     },
     {
@@ -96,22 +251,43 @@
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_70",
+      "resource": "aws_s3_bucket_policy.public",
       "scanner": "checkov"
     },
     {
-      "catches": "No versioning on either bucket.",
+      "catches": "No versioning.",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_21",
+      "resource": "aws_s3_bucket.public",
       "scanner": "checkov"
     },
     {
-      "catches": "No access logging on either bucket.",
+      "catches": "No versioning.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_21",
+      "resource": "aws_s3_bucket.forgotten",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "No access logging.",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_18",
+      "resource": "aws_s3_bucket.public",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "No access logging.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_18",
+      "resource": "aws_s3_bucket.forgotten",
       "scanner": "checkov"
     },
     {
@@ -120,6 +296,7 @@
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_62",
+      "resource": "aws_iam_policy.admin",
       "scanner": "checkov"
     },
     {
@@ -128,6 +305,7 @@
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_63",
+      "resource": "aws_iam_policy.admin",
       "scanner": "checkov"
     },
     {
@@ -136,6 +314,7 @@
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": true,
       "id": "CKV_AWS_60",
+      "resource": "aws_iam_role.anyone",
       "scanner": "checkov"
     },
     {
@@ -144,6 +323,25 @@
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": null,
       "id": "AWS-0086",
+      "resource": "aws_s3_bucket_public_access_block.public",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "Public ACLs are not blocked (only setting off).",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0086",
+      "resource": "aws_s3_bucket_public_access_block.pab_acls_not_blocked",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "No public access block, so public ACLs are not blocked.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0086",
+      "resource": "aws_s3_bucket.forgotten",
       "scanner": "trivy"
     },
     {
@@ -152,6 +350,16 @@
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": null,
       "id": "AWS-0087",
+      "resource": "aws_s3_bucket_public_access_block.public",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "Public bucket policies are not blocked (only setting off).",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0087",
+      "resource": "aws_s3_bucket_public_access_block.pab_policy_not_blocked",
       "scanner": "trivy"
     },
     {
@@ -160,6 +368,16 @@
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": null,
       "id": "AWS-0091",
+      "resource": "aws_s3_bucket_public_access_block.public",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "Public ACLs are not ignored (only setting off).",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0091",
+      "resource": "aws_s3_bucket_public_access_block.pab_acls_not_ignored",
       "scanner": "trivy"
     },
     {
@@ -168,42 +386,74 @@
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": null,
       "id": "AWS-0093",
+      "resource": "aws_s3_bucket_public_access_block.public",
       "scanner": "trivy"
     },
     {
-      "catches": "Bucket 'forgotten' has no public access block at all.",
+      "catches": "Public buckets are not restricted (only setting off).",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0093",
+      "resource": "aws_s3_bucket_public_access_block.pab_buckets_not_restricted",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "No public access block at all.",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": null,
       "id": "AWS-0094",
+      "resource": "aws_s3_bucket.forgotten",
       "scanner": "trivy"
     },
     {
-      "catches": "acl = \"public-read\" on bucket 'public'.",
+      "catches": "acl = \"public-read\".",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": null,
       "id": "AWS-0092",
+      "resource": "aws_s3_bucket_acl.public",
       "scanner": "trivy"
     },
     {
-      "catches": "No versioning on either bucket.",
+      "catches": "No versioning.",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": null,
       "id": "AWS-0090",
+      "resource": "aws_s3_bucket.public",
       "scanner": "trivy"
     },
     {
-      "catches": "No access logging on either bucket.",
+      "catches": "No versioning.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0090",
+      "resource": "aws_s3_bucket.forgotten",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "No access logging.",
       "custom": false,
       "failed_in_hcl_scan": true,
       "failed_in_plan_scan": null,
       "id": "AWS-0089",
+      "resource": "aws_s3_bucket.public",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "No access logging.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0089",
+      "resource": "aws_s3_bucket.forgotten",
       "scanner": "trivy"
     }
   ],
-  "schema": 1,
+  "schema": 2,
   "steps": [
     {
       "check": "terraform fmt -check",
@@ -247,7 +497,7 @@
         "counts": {
           "errored": 0,
           "failed": 0,
-          "passed": 27,
+          "passed": 48,
           "skipped": 0
         },
         "runs": [
@@ -269,6 +519,26 @@
           {
             "file": "tests/input_validation.tftest.hcl",
             "run": "rejects_account_root_reader_principal",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_cross_account_reader_without_external_id",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_malformed_external_id",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_wildcard_admin_role",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_admin_that_is_not_a_role",
             "status": "pass"
           },
           {
@@ -299,6 +569,51 @@
           {
             "file": "tests/input_validation.tftest.hcl",
             "run": "rejects_bucket_name_too_long_for_log_suffix",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_reserved_prefix_xn",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_reserved_prefix_sthree",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_reserved_prefix_amzn_s3_demo",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_reserved_suffix_s3alias",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_reserved_suffix_ol_s3",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_reserved_suffix_x_s3",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_reserved_suffix_table_s3",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_reserved_suffix_an",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "accepts_names_that_only_contain_reserved_text",
             "status": "pass"
           },
           {
@@ -338,6 +653,16 @@
           },
           {
             "file": "tests/security_properties.tftest.hcl",
+            "run": "log_bucket_denies_exempt_only_aws_service_principals",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "bucket_policies_name_their_bucket_at_plan_time",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
             "run": "data_bucket_policy_grants_nothing",
             "status": "pass"
           },
@@ -349,6 +674,11 @@
           {
             "file": "tests/security_properties.tftest.hcl",
             "run": "kms_key_switches_data_bucket_to_sse_kms",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "kms_decrypt_is_limited_to_this_bucket_through_s3",
             "status": "pass"
           },
           {
@@ -383,6 +713,31 @@
           },
           {
             "file": "tests/security_properties.tftest.hcl",
+            "run": "no_admin_lock_by_default",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "admin_lock_denies_everyone_but_the_named_roles",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "same_account_reader_trust_has_no_condition",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "external_id_is_required_in_the_trust_policy_when_set",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "reader_role_takes_a_permissions_boundary_when_given",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
             "run": "required_tags_reach_every_taggable_resource",
             "status": "pass"
           }
@@ -391,7 +746,7 @@
       "expected": "pass",
       "observed": "pass",
       "ok": true,
-      "summary": "27 passed, 0 failed, 0 errored, 0 skipped",
+      "summary": "48 passed, 0 failed, 0 errored, 0 skipped",
       "target": "module"
     },
     {
@@ -490,12 +845,19 @@
     {
       "check": "Checkov (HCL)",
       "details": {
-        "custom_rules_not_evaluated": [],
+        "custom_rule_pairs_required": 8,
+        "custom_rules_deferred_to_plan_scan": [
+          "CKV_CB_4 on module.bucket.aws_s3_bucket_policy.logs",
+          "CKV_CB_4 on module.bucket.aws_s3_bucket_policy.this"
+        ],
+        "custom_rules_not_passed": [],
+        "custom_rules_unresolved": [],
         "failed": 0,
         "failed_check_ids": [],
         "failed_checks": [],
+        "failed_pairs": [],
         "missing_expected": [],
-        "passed": 51,
+        "passed": 49,
         "passed_check_ids": [
           "CKV2_AWS_40",
           "CKV2_AWS_56",
@@ -522,24 +884,27 @@
           "CKV_AWS_62",
           "CKV_AWS_63",
           "CKV_AWS_70",
-          "CKV_AWS_93",
-          "CKV_CB_4"
+          "CKV_AWS_93"
         ],
         "suppressed": 6
       },
       "expected": "pass",
       "observed": "pass",
       "ok": true,
-      "summary": "51 passed, 0 failed, 6 suppressed",
+      "summary": "49 passed, 0 failed, 6 suppressed; custom rules passed on 8 of 8 resources they apply to; 2 deferred to the plan scan: CKV_CB_4 on module.bucket.aws_s3_bucket_policy.logs, CKV_CB_4 on module.bucket.aws_s3_bucket_policy.this",
       "target": "secure"
     },
     {
       "check": "Checkov (plan JSON)",
       "details": {
-        "custom_rules_not_evaluated": [],
+        "custom_rule_pairs_required": 10,
+        "custom_rules_deferred_to_plan_scan": [],
+        "custom_rules_not_passed": [],
+        "custom_rules_unresolved": [],
         "failed": 0,
         "failed_check_ids": [],
         "failed_checks": [],
+        "failed_pairs": [],
         "missing_expected": [],
         "passed": 58,
         "passed_check_ids": [
@@ -583,16 +948,20 @@
       "expected": "pass",
       "observed": "pass",
       "ok": true,
-      "summary": "58 passed, 0 failed, 6 suppressed",
+      "summary": "58 passed, 0 failed, 6 suppressed; custom rules passed on 10 of 10 resources they apply to",
       "target": "secure"
     },
     {
       "check": "Trivy config (HCL)",
       "details": {
-        "custom_rules_not_evaluated": [],
+        "custom_rule_pairs_required": 0,
+        "custom_rules_deferred_to_plan_scan": [],
+        "custom_rules_not_passed": [],
+        "custom_rules_unresolved": [],
         "failed": 0,
         "failed_check_ids": [],
         "failed_checks": [],
+        "failed_pairs": [],
         "missing_expected": [],
         "passed": 59,
         "passed_check_ids": [
@@ -667,19 +1036,22 @@
     {
       "check": "terraform plan (offline, no credentials)",
       "details": {
-        "aws_resources_to_create": 9
+        "aws_resources_to_create": 23
       },
       "expected": "pass",
       "observed": "pass",
       "ok": true,
-      "summary": "plan produced: 9 AWS resources to create",
+      "summary": "plan produced: 23 AWS resources to create",
       "target": "insecure"
     },
     {
       "check": "Checkov (HCL)",
       "details": {
-        "custom_rules_not_evaluated": [],
-        "failed": 40,
+        "custom_rule_pairs_required": 33,
+        "custom_rules_deferred_to_plan_scan": [],
+        "custom_rules_not_passed": [],
+        "custom_rules_unresolved": [],
+        "failed": 111,
         "failed_check_ids": [
           "CKV2_AWS_40",
           "CKV2_AWS_6",
@@ -700,7 +1072,6 @@
           "CKV_AWS_289",
           "CKV_AWS_290",
           "CKV_AWS_355",
-          "CKV_AWS_379",
           "CKV_AWS_53",
           "CKV_AWS_54",
           "CKV_AWS_55",
@@ -725,7 +1096,32 @@
           {
             "id": "CKV2_AWS_6",
             "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV2_AWS_61",
@@ -735,7 +1131,42 @@
           {
             "id": "CKV2_AWS_61",
             "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV2_AWS_62",
@@ -745,7 +1176,42 @@
           {
             "id": "CKV2_AWS_62",
             "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV2_AWS_65",
@@ -760,27 +1226,97 @@
           {
             "id": "CKV2_CB_1",
             "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
             "resource": "aws_s3_bucket.public"
           },
           {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
+          },
+          {
             "id": "CKV2_CB_2",
-            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
             "resource": "aws_iam_policy.admin"
           },
           {
             "id": "CKV2_CB_2",
-            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
             "resource": "aws_iam_role.anyone"
           },
           {
             "id": "CKV2_CB_2",
-            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
             "resource": "aws_s3_bucket.forgotten"
           },
           {
             "id": "CKV2_CB_2",
-            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV2_CB_3",
@@ -788,6 +1324,26 @@
             "resource": "aws_s3_bucket.forgotten"
           },
           {
+            "id": "CKV2_CB_3",
+            "name": "Every S3 bucket has a bucket policy attached",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_CB_3",
+            "name": "Every S3 bucket has a bucket policy attached",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV2_CB_3",
+            "name": "Every S3 bucket has a bucket policy attached",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV2_CB_3",
+            "name": "Every S3 bucket has a bucket policy attached",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
             "id": "CKV_AWS_144",
             "name": "Ensure that S3 bucket has cross-region replication enabled",
             "resource": "aws_s3_bucket.forgotten"
@@ -795,7 +1351,42 @@
           {
             "id": "CKV_AWS_144",
             "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV_AWS_145",
@@ -805,7 +1396,42 @@
           {
             "id": "CKV_AWS_145",
             "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV_AWS_18",
@@ -815,7 +1441,42 @@
           {
             "id": "CKV_AWS_18",
             "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV_AWS_20",
@@ -830,7 +1491,42 @@
           {
             "id": "CKV_AWS_21",
             "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV_AWS_286",
@@ -863,9 +1559,9 @@
             "resource": "aws_iam_policy.admin"
           },
           {
-            "id": "CKV_AWS_379",
-            "name": "Ensure AWS S3 bucket is configured with secure data transport policy",
-            "resource": "aws_s3_bucket_acl.public"
+            "id": "CKV_AWS_53",
+            "name": "Ensure S3 bucket has block public ACLS enabled",
+            "resource": "aws_s3_bucket_public_access_block.pab_acls_not_blocked"
           },
           {
             "id": "CKV_AWS_53",
@@ -875,12 +1571,27 @@
           {
             "id": "CKV_AWS_54",
             "name": "Ensure S3 bucket has block public policy enabled",
+            "resource": "aws_s3_bucket_public_access_block.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_54",
+            "name": "Ensure S3 bucket has block public policy enabled",
             "resource": "aws_s3_bucket_public_access_block.public"
           },
           {
             "id": "CKV_AWS_55",
             "name": "Ensure S3 bucket has ignore public ACLs enabled",
+            "resource": "aws_s3_bucket_public_access_block.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV_AWS_55",
+            "name": "Ensure S3 bucket has ignore public ACLs enabled",
             "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_56",
+            "name": "Ensure S3 bucket has 'restrict_public_buckets' enabled",
+            "resource": "aws_s3_bucket_public_access_block.pab_buckets_not_restricted"
           },
           {
             "id": "CKV_AWS_56",
@@ -911,13 +1622,475 @@
             "id": "CKV_CB_4",
             "name": "Every S3 bucket policy denies requests that are not sent over TLS",
             "resource": "aws_s3_bucket_policy.public"
+          },
+          {
+            "id": "CKV_CB_4",
+            "name": "Every S3 bucket policy denies requests that are not sent over TLS",
+            "resource": "aws_s3_bucket_policy.tls_narrowed"
+          },
+          {
+            "id": "CKV_CB_4",
+            "name": "Every S3 bucket policy denies requests that are not sent over TLS",
+            "resource": "aws_s3_bucket_policy.tls_prefix_only"
+          },
+          {
+            "id": "CKV_CB_4",
+            "name": "Every S3 bucket policy denies requests that are not sent over TLS",
+            "resource": "aws_s3_bucket_policy.tls_wrong_bucket"
           }
         ],
+        "failed_pairs": [
+          [
+            "CKV2_AWS_40",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV2_AWS_65",
+            "aws_s3_bucket_ownership_controls.public"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_role.anyone"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV2_CB_3",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_CB_3",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_CB_3",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV2_CB_3",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV2_CB_3",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV_AWS_20",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV_AWS_286",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_287",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_288",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_289",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_290",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_355",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_53",
+            "aws_s3_bucket_public_access_block.pab_acls_not_blocked"
+          ],
+          [
+            "CKV_AWS_53",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "CKV_AWS_54",
+            "aws_s3_bucket_public_access_block.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_54",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "CKV_AWS_55",
+            "aws_s3_bucket_public_access_block.pab_acls_not_ignored"
+          ],
+          [
+            "CKV_AWS_55",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "CKV_AWS_56",
+            "aws_s3_bucket_public_access_block.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV_AWS_56",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "CKV_AWS_60",
+            "aws_iam_role.anyone"
+          ],
+          [
+            "CKV_AWS_62",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_63",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_70",
+            "aws_s3_bucket_policy.public"
+          ],
+          [
+            "CKV_CB_4",
+            "aws_s3_bucket_policy.public"
+          ],
+          [
+            "CKV_CB_4",
+            "aws_s3_bucket_policy.tls_narrowed"
+          ],
+          [
+            "CKV_CB_4",
+            "aws_s3_bucket_policy.tls_prefix_only"
+          ],
+          [
+            "CKV_CB_4",
+            "aws_s3_bucket_policy.tls_wrong_bucket"
+          ]
+        ],
         "missing_expected": [],
-        "passed": 17,
+        "passed": 68,
         "passed_check_ids": [
           "CKV2_AWS_43",
           "CKV2_AWS_56",
+          "CKV2_AWS_6",
           "CKV2_CB_3",
           "CKV_AWS_19",
           "CKV_AWS_20",
@@ -925,8 +2098,13 @@
           "CKV_AWS_375",
           "CKV_AWS_393",
           "CKV_AWS_41",
+          "CKV_AWS_53",
+          "CKV_AWS_54",
+          "CKV_AWS_55",
+          "CKV_AWS_56",
           "CKV_AWS_57",
           "CKV_AWS_61",
+          "CKV_AWS_70",
           "CKV_AWS_93"
         ],
         "suppressed": 0
@@ -934,14 +2112,17 @@
       "expected": "fail",
       "observed": "fail",
       "ok": true,
-      "summary": "17 passed, 40 failed, 0 suppressed; 17 of 17 expected check IDs failed",
+      "summary": "68 passed, 111 failed, 0 suppressed; 35 of 35 expected findings failed",
       "target": "insecure"
     },
     {
       "check": "Checkov (plan JSON)",
       "details": {
-        "custom_rules_not_evaluated": [],
-        "failed": 39,
+        "custom_rule_pairs_required": 33,
+        "custom_rules_deferred_to_plan_scan": [],
+        "custom_rules_not_passed": [],
+        "custom_rules_unresolved": [],
+        "failed": 111,
         "failed_check_ids": [
           "CKV2_AWS_40",
           "CKV2_AWS_6",
@@ -986,7 +2167,32 @@
           {
             "id": "CKV2_AWS_6",
             "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV2_AWS_61",
@@ -996,7 +2202,42 @@
           {
             "id": "CKV2_AWS_61",
             "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV2_AWS_62",
@@ -1006,7 +2247,42 @@
           {
             "id": "CKV2_AWS_62",
             "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV2_AWS_65",
@@ -1021,27 +2297,97 @@
           {
             "id": "CKV2_CB_1",
             "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
             "resource": "aws_s3_bucket.public"
           },
           {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
+          },
+          {
             "id": "CKV2_CB_2",
-            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
             "resource": "aws_iam_policy.admin"
           },
           {
             "id": "CKV2_CB_2",
-            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
             "resource": "aws_iam_role.anyone"
           },
           {
             "id": "CKV2_CB_2",
-            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
             "resource": "aws_s3_bucket.forgotten"
           },
           {
             "id": "CKV2_CB_2",
-            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV2_CB_3",
@@ -1049,6 +2395,26 @@
             "resource": "aws_s3_bucket.forgotten"
           },
           {
+            "id": "CKV2_CB_3",
+            "name": "Every S3 bucket has a bucket policy attached",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV2_CB_3",
+            "name": "Every S3 bucket has a bucket policy attached",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV2_CB_3",
+            "name": "Every S3 bucket has a bucket policy attached",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV2_CB_3",
+            "name": "Every S3 bucket has a bucket policy attached",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
             "id": "CKV_AWS_144",
             "name": "Ensure that S3 bucket has cross-region replication enabled",
             "resource": "aws_s3_bucket.forgotten"
@@ -1056,7 +2422,42 @@
           {
             "id": "CKV_AWS_144",
             "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV_AWS_145",
@@ -1066,7 +2467,42 @@
           {
             "id": "CKV_AWS_145",
             "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV_AWS_18",
@@ -1076,7 +2512,42 @@
           {
             "id": "CKV_AWS_18",
             "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV_AWS_20",
@@ -1091,7 +2562,42 @@
           {
             "id": "CKV_AWS_21",
             "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
             "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.tls_narrowed"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.tls_prefix_only"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.tls_wrong_bucket"
           },
           {
             "id": "CKV_AWS_286",
@@ -1126,7 +2632,17 @@
           {
             "id": "CKV_AWS_53",
             "name": "Ensure S3 bucket has block public ACLS enabled",
+            "resource": "aws_s3_bucket_public_access_block.pab_acls_not_blocked"
+          },
+          {
+            "id": "CKV_AWS_53",
+            "name": "Ensure S3 bucket has block public ACLS enabled",
             "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_54",
+            "name": "Ensure S3 bucket has block public policy enabled",
+            "resource": "aws_s3_bucket_public_access_block.pab_policy_not_blocked"
           },
           {
             "id": "CKV_AWS_54",
@@ -1136,7 +2652,17 @@
           {
             "id": "CKV_AWS_55",
             "name": "Ensure S3 bucket has ignore public ACLs enabled",
+            "resource": "aws_s3_bucket_public_access_block.pab_acls_not_ignored"
+          },
+          {
+            "id": "CKV_AWS_55",
+            "name": "Ensure S3 bucket has ignore public ACLs enabled",
             "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_56",
+            "name": "Ensure S3 bucket has 'restrict_public_buckets' enabled",
+            "resource": "aws_s3_bucket_public_access_block.pab_buckets_not_restricted"
           },
           {
             "id": "CKV_AWS_56",
@@ -1167,13 +2693,475 @@
             "id": "CKV_CB_4",
             "name": "Every S3 bucket policy denies requests that are not sent over TLS",
             "resource": "aws_s3_bucket_policy.public"
+          },
+          {
+            "id": "CKV_CB_4",
+            "name": "Every S3 bucket policy denies requests that are not sent over TLS",
+            "resource": "aws_s3_bucket_policy.tls_narrowed"
+          },
+          {
+            "id": "CKV_CB_4",
+            "name": "Every S3 bucket policy denies requests that are not sent over TLS",
+            "resource": "aws_s3_bucket_policy.tls_prefix_only"
+          },
+          {
+            "id": "CKV_CB_4",
+            "name": "Every S3 bucket policy denies requests that are not sent over TLS",
+            "resource": "aws_s3_bucket_policy.tls_wrong_bucket"
           }
         ],
+        "failed_pairs": [
+          [
+            "CKV2_AWS_40",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV2_AWS_6",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV2_AWS_61",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV2_AWS_62",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV2_AWS_65",
+            "aws_s3_bucket_ownership_controls.public"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV2_CB_1",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_iam_role.anyone"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV2_CB_2",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV2_CB_3",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV2_CB_3",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV2_CB_3",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV2_CB_3",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV2_CB_3",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV_AWS_144",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV_AWS_145",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV_AWS_18",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV_AWS_20",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "CKV_AWS_21",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "CKV_AWS_286",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_287",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_288",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_289",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_290",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_355",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_53",
+            "aws_s3_bucket_public_access_block.pab_acls_not_blocked"
+          ],
+          [
+            "CKV_AWS_53",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "CKV_AWS_54",
+            "aws_s3_bucket_public_access_block.pab_policy_not_blocked"
+          ],
+          [
+            "CKV_AWS_54",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "CKV_AWS_55",
+            "aws_s3_bucket_public_access_block.pab_acls_not_ignored"
+          ],
+          [
+            "CKV_AWS_55",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "CKV_AWS_56",
+            "aws_s3_bucket_public_access_block.pab_buckets_not_restricted"
+          ],
+          [
+            "CKV_AWS_56",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "CKV_AWS_60",
+            "aws_iam_role.anyone"
+          ],
+          [
+            "CKV_AWS_62",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_63",
+            "aws_iam_policy.admin"
+          ],
+          [
+            "CKV_AWS_70",
+            "aws_s3_bucket_policy.public"
+          ],
+          [
+            "CKV_CB_4",
+            "aws_s3_bucket_policy.public"
+          ],
+          [
+            "CKV_CB_4",
+            "aws_s3_bucket_policy.tls_narrowed"
+          ],
+          [
+            "CKV_CB_4",
+            "aws_s3_bucket_policy.tls_prefix_only"
+          ],
+          [
+            "CKV_CB_4",
+            "aws_s3_bucket_policy.tls_wrong_bucket"
+          ]
+        ],
         "missing_expected": [],
-        "passed": 17,
+        "passed": 68,
         "passed_check_ids": [
           "CKV2_AWS_43",
           "CKV2_AWS_56",
+          "CKV2_AWS_6",
           "CKV2_CB_3",
           "CKV_AWS_19",
           "CKV_AWS_20",
@@ -1181,8 +3169,13 @@
           "CKV_AWS_375",
           "CKV_AWS_393",
           "CKV_AWS_41",
+          "CKV_AWS_53",
+          "CKV_AWS_54",
+          "CKV_AWS_55",
+          "CKV_AWS_56",
           "CKV_AWS_57",
           "CKV_AWS_61",
+          "CKV_AWS_70",
           "CKV_AWS_93"
         ],
         "suppressed": 0
@@ -1190,14 +3183,17 @@
       "expected": "fail",
       "observed": "fail",
       "ok": true,
-      "summary": "17 passed, 39 failed, 0 suppressed; 17 of 17 expected check IDs failed",
+      "summary": "68 passed, 111 failed, 0 suppressed; 35 of 35 expected findings failed",
       "target": "insecure"
     },
     {
       "check": "Trivy config (HCL)",
       "details": {
-        "custom_rules_not_evaluated": [],
-        "failed": 16,
+        "custom_rule_pairs_required": 0,
+        "custom_rules_deferred_to_plan_scan": [],
+        "custom_rules_not_passed": [],
+        "custom_rules_unresolved": [],
+        "failed": 56,
         "failed_check_ids": [
           "AWS-0086",
           "AWS-0087",
@@ -1219,6 +3215,30 @@
           {
             "id": "AWS-0086",
             "name": "S3 Access block should block public ACL",
+            "resource": "aws_s3_bucket.tls_narrowed",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0086",
+            "name": "S3 Access block should block public ACL",
+            "resource": "aws_s3_bucket.tls_prefix_only",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0086",
+            "name": "S3 Access block should block public ACL",
+            "resource": "aws_s3_bucket.tls_wrong_bucket",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0086",
+            "name": "S3 Access block should block public ACL",
+            "resource": "aws_s3_bucket_public_access_block.pab_acls_not_blocked",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0086",
+            "name": "S3 Access block should block public ACL",
             "resource": "aws_s3_bucket_public_access_block.public",
             "severity": "HIGH"
           },
@@ -1226,6 +3246,30 @@
             "id": "AWS-0087",
             "name": "S3 Access block should block public policy",
             "resource": "aws_s3_bucket.forgotten",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0087",
+            "name": "S3 Access block should block public policy",
+            "resource": "aws_s3_bucket.tls_narrowed",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0087",
+            "name": "S3 Access block should block public policy",
+            "resource": "aws_s3_bucket.tls_prefix_only",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0087",
+            "name": "S3 Access block should block public policy",
+            "resource": "aws_s3_bucket.tls_wrong_bucket",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0087",
+            "name": "S3 Access block should block public policy",
+            "resource": "aws_s3_bucket_public_access_block.pab_policy_not_blocked",
             "severity": "HIGH"
           },
           {
@@ -1243,7 +3287,49 @@
           {
             "id": "AWS-0089",
             "name": "S3 Bucket Logging",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0089",
+            "name": "S3 Bucket Logging",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0089",
+            "name": "S3 Bucket Logging",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0089",
+            "name": "S3 Bucket Logging",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0089",
+            "name": "S3 Bucket Logging",
             "resource": "aws_s3_bucket.public",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0089",
+            "name": "S3 Bucket Logging",
+            "resource": "aws_s3_bucket.tls_narrowed",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0089",
+            "name": "S3 Bucket Logging",
+            "resource": "aws_s3_bucket.tls_prefix_only",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0089",
+            "name": "S3 Bucket Logging",
+            "resource": "aws_s3_bucket.tls_wrong_bucket",
             "severity": "LOW"
           },
           {
@@ -1255,13 +3341,79 @@
           {
             "id": "AWS-0090",
             "name": "S3 Data should be versioned",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked",
+            "severity": "MEDIUM"
+          },
+          {
+            "id": "AWS-0090",
+            "name": "S3 Data should be versioned",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored",
+            "severity": "MEDIUM"
+          },
+          {
+            "id": "AWS-0090",
+            "name": "S3 Data should be versioned",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted",
+            "severity": "MEDIUM"
+          },
+          {
+            "id": "AWS-0090",
+            "name": "S3 Data should be versioned",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked",
+            "severity": "MEDIUM"
+          },
+          {
+            "id": "AWS-0090",
+            "name": "S3 Data should be versioned",
             "resource": "aws_s3_bucket.public",
+            "severity": "MEDIUM"
+          },
+          {
+            "id": "AWS-0090",
+            "name": "S3 Data should be versioned",
+            "resource": "aws_s3_bucket.tls_narrowed",
+            "severity": "MEDIUM"
+          },
+          {
+            "id": "AWS-0090",
+            "name": "S3 Data should be versioned",
+            "resource": "aws_s3_bucket.tls_prefix_only",
+            "severity": "MEDIUM"
+          },
+          {
+            "id": "AWS-0090",
+            "name": "S3 Data should be versioned",
+            "resource": "aws_s3_bucket.tls_wrong_bucket",
             "severity": "MEDIUM"
           },
           {
             "id": "AWS-0091",
             "name": "S3 Access Block should Ignore Public ACL",
             "resource": "aws_s3_bucket.forgotten",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0091",
+            "name": "S3 Access Block should Ignore Public ACL",
+            "resource": "aws_s3_bucket.tls_narrowed",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0091",
+            "name": "S3 Access Block should Ignore Public ACL",
+            "resource": "aws_s3_bucket.tls_prefix_only",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0091",
+            "name": "S3 Access Block should Ignore Public ACL",
+            "resource": "aws_s3_bucket.tls_wrong_bucket",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0091",
+            "name": "S3 Access Block should Ignore Public ACL",
+            "resource": "aws_s3_bucket_public_access_block.pab_acls_not_ignored",
             "severity": "HIGH"
           },
           {
@@ -1285,6 +3437,30 @@
           {
             "id": "AWS-0093",
             "name": "S3 Access block should restrict public bucket to limit access",
+            "resource": "aws_s3_bucket.tls_narrowed",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0093",
+            "name": "S3 Access block should restrict public bucket to limit access",
+            "resource": "aws_s3_bucket.tls_prefix_only",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0093",
+            "name": "S3 Access block should restrict public bucket to limit access",
+            "resource": "aws_s3_bucket.tls_wrong_bucket",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0093",
+            "name": "S3 Access block should restrict public bucket to limit access",
+            "resource": "aws_s3_bucket_public_access_block.pab_buckets_not_restricted",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0093",
+            "name": "S3 Access block should restrict public bucket to limit access",
             "resource": "aws_s3_bucket_public_access_block.public",
             "severity": "HIGH"
           },
@@ -1292,6 +3468,24 @@
             "id": "AWS-0094",
             "name": "S3 buckets should each define an aws_s3_bucket_public_access_block",
             "resource": "aws_s3_bucket.forgotten",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0094",
+            "name": "S3 buckets should each define an aws_s3_bucket_public_access_block",
+            "resource": "aws_s3_bucket.tls_narrowed",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0094",
+            "name": "S3 buckets should each define an aws_s3_bucket_public_access_block",
+            "resource": "aws_s3_bucket.tls_prefix_only",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0094",
+            "name": "S3 buckets should each define an aws_s3_bucket_public_access_block",
+            "resource": "aws_s3_bucket.tls_wrong_bucket",
             "severity": "LOW"
           },
           {
@@ -1303,9 +3497,277 @@
           {
             "id": "AWS-0132",
             "name": "S3 encryption should use Customer Managed Keys",
+            "resource": "aws_s3_bucket.pab_acls_not_blocked",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0132",
+            "name": "S3 encryption should use Customer Managed Keys",
+            "resource": "aws_s3_bucket.pab_acls_not_ignored",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0132",
+            "name": "S3 encryption should use Customer Managed Keys",
+            "resource": "aws_s3_bucket.pab_buckets_not_restricted",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0132",
+            "name": "S3 encryption should use Customer Managed Keys",
+            "resource": "aws_s3_bucket.pab_policy_not_blocked",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0132",
+            "name": "S3 encryption should use Customer Managed Keys",
             "resource": "aws_s3_bucket.public",
             "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0132",
+            "name": "S3 encryption should use Customer Managed Keys",
+            "resource": "aws_s3_bucket.tls_narrowed",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0132",
+            "name": "S3 encryption should use Customer Managed Keys",
+            "resource": "aws_s3_bucket.tls_prefix_only",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0132",
+            "name": "S3 encryption should use Customer Managed Keys",
+            "resource": "aws_s3_bucket.tls_wrong_bucket",
+            "severity": "HIGH"
           }
+        ],
+        "failed_pairs": [
+          [
+            "AWS-0086",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "AWS-0086",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "AWS-0086",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "AWS-0086",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "AWS-0086",
+            "aws_s3_bucket_public_access_block.pab_acls_not_blocked"
+          ],
+          [
+            "AWS-0086",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "AWS-0087",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "AWS-0087",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "AWS-0087",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "AWS-0087",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "AWS-0087",
+            "aws_s3_bucket_public_access_block.pab_policy_not_blocked"
+          ],
+          [
+            "AWS-0087",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "AWS-0089",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "AWS-0089",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "AWS-0089",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "AWS-0089",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "AWS-0089",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "AWS-0089",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "AWS-0089",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "AWS-0089",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "AWS-0089",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "AWS-0090",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "AWS-0090",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "AWS-0090",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "AWS-0090",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "AWS-0090",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "AWS-0090",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "AWS-0090",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "AWS-0090",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "AWS-0090",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "AWS-0091",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "AWS-0091",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "AWS-0091",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "AWS-0091",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "AWS-0091",
+            "aws_s3_bucket_public_access_block.pab_acls_not_ignored"
+          ],
+          [
+            "AWS-0091",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "AWS-0092",
+            "aws_s3_bucket_acl.public"
+          ],
+          [
+            "AWS-0093",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "AWS-0093",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "AWS-0093",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "AWS-0093",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "AWS-0093",
+            "aws_s3_bucket_public_access_block.pab_buckets_not_restricted"
+          ],
+          [
+            "AWS-0093",
+            "aws_s3_bucket_public_access_block.public"
+          ],
+          [
+            "AWS-0094",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "AWS-0094",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "AWS-0094",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "AWS-0094",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ],
+          [
+            "AWS-0132",
+            "aws_s3_bucket.forgotten"
+          ],
+          [
+            "AWS-0132",
+            "aws_s3_bucket.pab_acls_not_blocked"
+          ],
+          [
+            "AWS-0132",
+            "aws_s3_bucket.pab_acls_not_ignored"
+          ],
+          [
+            "AWS-0132",
+            "aws_s3_bucket.pab_buckets_not_restricted"
+          ],
+          [
+            "AWS-0132",
+            "aws_s3_bucket.pab_policy_not_blocked"
+          ],
+          [
+            "AWS-0132",
+            "aws_s3_bucket.public"
+          ],
+          [
+            "AWS-0132",
+            "aws_s3_bucket.tls_narrowed"
+          ],
+          [
+            "AWS-0132",
+            "aws_s3_bucket.tls_prefix_only"
+          ],
+          [
+            "AWS-0132",
+            "aws_s3_bucket.tls_wrong_bucket"
+          ]
         ],
         "missing_expected": [],
         "passed": 52,
@@ -1368,7 +3830,7 @@
       "expected": "fail",
       "observed": "fail",
       "ok": true,
-      "summary": "52 passed, 16 failed, 0 suppressed; 8 of 8 expected check IDs failed",
+      "summary": "52 passed, 56 failed, 0 suppressed; 15 of 15 expected findings failed",
       "target": "insecure"
     }
   ],
@@ -1411,14 +3873,14 @@
     {
       "file": "modules/secure-bucket/main.tf",
       "id": "CKV_AWS_145",
-      "reason": "SSE-S3 is the documented default here because a customer-managed KMS key costs about 1 USD a month and is not free-tier. Set kms_key_arn to switch this bucket to SSE-KMS.",
+      "reason": "SSE-S3 is the default because SSE-KMS needs a customer-managed key (about 1 USD a month if one is created for this, outside the free tier) and adds KMS request charges. Set kms_key_arn to an existing key to switch this bucket to SSE-KMS.",
       "resource": "aws_s3_bucket.this",
       "tool": "checkov"
     },
     {
       "file": "modules/secure-bucket/main.tf",
       "id": "AWS-0089",
-      "reason": "This is the log destination. Logging it to itself would loop, and a third bucket to log the log bucket only moves the question. Its access is covered by the Deny-only policy and the public access block.",
+      "reason": "This is the log destination. Logging it to itself would loop, and a third bucket to log the log bucket only moves the question. Its bucket policy has one Allow, for S3 log delivery, and the public access block is fully on.",
       "resource": "aws_s3_bucket.logs",
       "tool": "trivy"
     },

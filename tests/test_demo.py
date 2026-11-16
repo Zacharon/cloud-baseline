@@ -155,7 +155,8 @@ def test_parse_trivy_counts_passes_and_lists_failures():
         ]
     }
     parsed = demo.parse_trivy(json.dumps(report))
-    assert parsed["passed"] == 1
+    assert parsed["passed"] == [{"id": "AWS-0001", "resource": ""}]
+    assert parsed["passed_ids"] == ["AWS-0001"]
     assert [f["id"] for f in parsed["failed"]] == ["AWS-0086", "AWS-0090"]
 
 

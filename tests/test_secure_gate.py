@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 import demo
@@ -24,30 +26,124 @@ def test_nothing_was_applied(results):
     assert results["aws_credentials_used"] is False
 
 
-@pytest.mark.parametrize("check", ["Checkov (HCL)", "Checkov (plan JSON)"])
-def test_custom_rules_were_evaluated_on_the_secure_example(steps, check):
-    """A rule that never runs cannot fail. Each custom rule must be among the PASSED checks."""
-    step = steps[("secure", check)]
-    assert step["details"]["custom_rules_not_evaluated"] == []
-    assert step["details"]["failed"] == 0
-    assert step["details"]["passed"] > 0
+# Every resource on the secure path that a custom rule applies to, by rule. Two buckets,
+# one role and one policy, two bucket policies.
+SECURE_CUSTOM_PAIRS = {
+    ("CKV2_CB_1", "module.bucket.aws_s3_bucket.this"),
+    ("CKV2_CB_1", "module.bucket.aws_s3_bucket.logs"),
+    ("CKV2_CB_2", "module.bucket.aws_s3_bucket.this"),
+    ("CKV2_CB_2", "module.bucket.aws_s3_bucket.logs"),
+    ("CKV2_CB_2", "module.bucket.aws_iam_role.reader"),
+    ("CKV2_CB_2", "module.bucket.aws_iam_policy.reader"),
+    ("CKV2_CB_3", "module.bucket.aws_s3_bucket.this"),
+    ("CKV2_CB_3", "module.bucket.aws_s3_bucket.logs"),
+    ("CKV_CB_4", "module.bucket.aws_s3_bucket_policy.this"),
+    ("CKV_CB_4", "module.bucket.aws_s3_bucket_policy.logs"),
+}
 
 
-def test_missing_custom_rule_makes_the_secure_scan_not_ok():
+def test_every_custom_rule_passed_on_every_resource_in_the_plan_scan(steps):
+    """Review finding 2: a rule that returned UNKNOWN on one resource used to hide
+    behind the same rule passing on another. In the plan scan every pair must pass."""
+    details = steps[("secure", "Checkov (plan JSON)")]["details"]
+    assert details["custom_rules_not_passed"] == []
+    assert details["custom_rules_deferred_to_plan_scan"] == []
+    assert details["custom_rule_pairs_required"] == len(SECURE_CUSTOM_PAIRS)
+    assert details["failed"] == 0
+
+
+def test_hcl_scan_passes_every_pair_except_the_named_deferrals(steps):
+    details = steps[("secure", "Checkov (HCL)")]["details"]
+    deferred = {f"{rule} on {resource}" for rule, resource in demo.DEFERRED_TO_PLAN_SCAN}
+    assert set(details["custom_rules_deferred_to_plan_scan"]) == deferred
+    assert details["custom_rules_not_passed"] == []
+    assert details["custom_rule_pairs_required"] == len(SECURE_CUSTOM_PAIRS) - len(deferred)
+    assert details["failed"] == 0, "a deferred pair may be UNKNOWN in the HCL scan, never FAILED"
+
+
+def test_deferral_list_is_exactly_the_two_module_policies():
+    """The exception is narrow and named. Widening it should be a visible change."""
+    assert set(demo.DEFERRED_TO_PLAN_SCAN) == {
+        ("CKV_CB_4", "module.bucket.aws_s3_bucket_policy.this"),
+        ("CKV_CB_4", "module.bucket.aws_s3_bucket_policy.logs"),
+    }
+    assert all(len(reason) > 20 for reason in demo.DEFERRED_TO_PLAN_SCAN.values())
+
+
+def test_a_deferred_pair_that_fails_still_fails_the_scan():
+    pair = ("CKV_CB_4", "module.bucket.aws_s3_bucket_policy.logs")
     step = demo.judge_scan(
+        "secure",
+        "Checkov (HCL)",
+        "pass",
+        passed=[{"id": i, "resource": r} for i, r in SECURE_CUSTOM_PAIRS - {pair}],
+        failed=[{"id": pair[0], "resource": pair[1]}],
+        skipped=[],
+        passed_count=9,
+        suppressed=0,
+        must_pass=sorted(SECURE_CUSTOM_PAIRS),
+        deferred=[pair],
+    )
+    assert step["observed"] == "fail"
+    assert step["ok"] is False
+
+
+def test_applicable_pairs_come_from_the_plan():
+    plan = demo.BUILD_DIR / "secure.plan.json"
+    if not plan.exists():
+        pytest.skip("no secure plan in .build; run python demo.py first")
+    assert set(demo.applicable_custom_pairs(plan)) == SECURE_CUSTOM_PAIRS
+
+
+def secure_scan(passed_pairs, skipped_pairs=()):
+    return demo.judge_scan(
         "secure",
         "Checkov (plan JSON)",
         "pass",
-        passed_ids={"CKV2_CB_1", "CKV2_CB_2", "CKV2_CB_3"},
+        passed=[{"id": i, "resource": r} for i, r in passed_pairs],
         failed=[],
-        suppressed=0,
-        passed_count=40,
-        must_pass=sorted(demo.CUSTOM_RULES),
-        must_fail=[],
+        skipped=[{"id": i, "resource": r, "reason": "x"} for i, r in skipped_pairs],
+        passed_count=len(passed_pairs),
+        suppressed=len(skipped_pairs),
+        must_pass=sorted(SECURE_CUSTOM_PAIRS),
     )
+
+
+def test_unknown_on_one_resource_is_not_hidden_by_a_pass_on_another():
+    """CKV_CB_4 passes on the data bucket policy and returns UNKNOWN (no result) on the
+    log bucket policy. By check ID alone this looked like a pass."""
+    reported = SECURE_CUSTOM_PAIRS - {("CKV_CB_4", "module.bucket.aws_s3_bucket_policy.logs")}
+    step = secure_scan(reported)
     assert step["observed"] == "pass"
     assert step["ok"] is False
-    assert step["details"]["custom_rules_not_evaluated"] == ["CKV_CB_4"]
+    assert step["details"]["custom_rules_not_passed"] == ["CKV_CB_4 on module.bucket.aws_s3_bucket_policy.logs"]
+
+
+def test_a_suppressed_custom_rule_does_not_count_as_passed():
+    pair = ("CKV2_CB_1", "module.bucket.aws_s3_bucket.logs")
+    step = secure_scan(SECURE_CUSTOM_PAIRS - {pair}, skipped_pairs=[pair])
+    assert step["ok"] is False
+
+
+def test_all_pairs_passed_is_ok():
+    assert secure_scan(SECURE_CUSTOM_PAIRS)["ok"] is True
+
+
+def test_no_plan_means_custom_coverage_cannot_be_claimed():
+    assert demo.applicable_custom_pairs(None) == []
+
+
+def test_logging_is_ordered_after_the_log_bucket_policy():
+    """Review finding 5. terraform test cannot see depends_on, so this reads it from the
+    plan's configuration. That the ordering prevents a real first-apply failure is
+    reasoning: the provider retries PutBucketLogging only on NoSuchBucket."""
+    plan = demo.BUILD_DIR / "secure.plan.json"
+    if not plan.exists():
+        pytest.skip("no secure plan in .build; run python demo.py first")
+    config = json.loads(plan.read_text(encoding="utf-8"))["configuration"]
+    resources = config["root_module"]["module_calls"]["bucket"]["module"]["resources"]
+    logging = next(r for r in resources if r["address"] == "aws_s3_bucket_logging.this")
+    assert "aws_s3_bucket_policy.logs" in logging.get("depends_on", [])
 
 
 def test_offline_plan_was_produced_without_credentials(steps):

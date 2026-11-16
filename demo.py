@@ -15,7 +15,8 @@ placeholder credentials and with the shared AWS config files pointed at the null
 device, so a real profile on the machine cannot be picked up by accident.
 
 Exit code 0 means every step did what was expected of it, including the policy
-scanners failing on the insecure example with every expected check ID. Exit code 1
+scanners failing on the insecure example with every expected (check, resource) pair,
+and each custom rule passing on every secure resource it applies to. Exit code 1
 means at least one step did something else. Exit code 2 means the run could not start
 (a tool is missing).
 
@@ -50,13 +51,40 @@ CHECKOV_CONFIG = ".checkov.yaml"
 TRIVY_CONFIG = "trivy.yaml"
 TFLINT_CONFIG = ".tflint.hcl"
 
-# The custom rules in policy/checkov. On the secure example each must appear among the
-# PASSED checks, which proves the rule was loaded and evaluated rather than skipped.
+# The custom rules in policy/checkov, and the resource types each applies to. On the
+# secure example each rule must PASS on every resource of those types in the plan, in
+# both Checkov scans. On the insecure example each must give a definite result on every
+# such resource. A rule that returns UNKNOWN for one resource cannot hide behind
+# another resource that passed.
 CUSTOM_RULES = {
-    "CKV2_CB_1": "Every S3 bucket has a public access block with all four settings on",
-    "CKV2_CB_2": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
-    "CKV2_CB_3": "Every S3 bucket has a bucket policy attached",
-    "CKV_CB_4": "Every S3 bucket policy denies requests that are not sent over TLS",
+    "CKV2_CB_1": {
+        "name": "Every S3 bucket has a public access block with all four settings on",
+        "resource_types": ("aws_s3_bucket",),
+    },
+    "CKV2_CB_2": {
+        "name": "Buckets, IAM roles and IAM policies carry non-blank Owner, Environment and DataClassification tags",
+        "resource_types": ("aws_s3_bucket", "aws_iam_role", "aws_iam_policy"),
+    },
+    "CKV2_CB_3": {
+        "name": "Every S3 bucket has a bucket policy attached",
+        "resource_types": ("aws_s3_bucket",),
+    },
+    "CKV_CB_4": {
+        "name": "Every S3 bucket policy denies requests that are not sent over TLS",
+        "resource_types": ("aws_s3_bucket_policy",),
+    },
+}
+
+# The one exception to "every pair must pass in both scans", stated in full. The
+# module's two bucket policies add the optional admin-lock statements with concat().
+# Probed in this repo: Checkov's HCL evaluator leaves any concat(), conditional or for
+# expression in a statement list as unevaluated text, so CKV_CB_4 cannot read these two
+# policies in the HCL scan and returns UNKNOWN. Each pair below must therefore not FAIL
+# in the HCL scan, and must PASS in the plan scan, which holds the resolved JSON. A test
+# keeps this list to exactly these two pairs.
+DEFERRED_TO_PLAN_SCAN = {
+    ("CKV_CB_4", "module.bucket.aws_s3_bucket_policy.this"): "policy assembled with concat(); the HCL evaluator does not resolve it",
+    ("CKV_CB_4", "module.bucket.aws_s3_bucket_policy.logs"): "policy assembled with concat(); the HCL evaluator does not resolve it",
 }
 
 # tool name -> environment variable that overrides the PATH lookup
@@ -416,35 +444,87 @@ def parse_checkov(stdout: str) -> dict[str, Any] | None:
     }
 
 
+Pair = tuple[str, str]  # (check ID, resource address)
+
+
+def pair_text(pair: Pair) -> str:
+    return f"{pair[0]} on {pair[1]}"
+
+
+def applicable_custom_pairs(plan_json: Path | None) -> list[Pair]:
+    """Every (custom rule, resource) the rule applies to, read from the plan.
+
+    A scanner reports a result only for what it evaluated. A rule that returns UNKNOWN,
+    or never runs on a resource, leaves no trace in its report. Listing the resources
+    from the plan is what makes that absence visible.
+    """
+    if plan_json is None or not plan_json.exists():
+        return []
+    plan = json.loads(plan_json.read_text(encoding="utf-8"))
+    pairs = set()
+    for change in plan.get("resource_changes", []):
+        if change.get("mode") != "managed":
+            continue
+        for rule_id, rule in CUSTOM_RULES.items():
+            if change.get("type") in rule["resource_types"]:
+                pairs.add((rule_id, change["address"]))
+    return sorted(pairs)
+
+
 def judge_scan(
     target: str,
     check: str,
     expected: str,
-    passed_ids: set[str],
+    passed: list[dict[str, str]],
     failed: list[dict[str, str]],
-    suppressed: int,
+    skipped: list[dict[str, str]],
     passed_count: int,
-    must_pass: list[str],
-    must_fail: list[str],
+    suppressed: int,
+    must_pass: list[Pair] | None = None,
+    must_fail: list[Pair] | None = None,
+    must_resolve: list[Pair] | None = None,
+    deferred: list[Pair] | None = None,
 ) -> dict[str, Any]:
     """Turn a scanner's findings into a step. Shared by Checkov and Trivy.
 
-    must_pass: check IDs that have to be among the passed checks (proof they ran).
-    must_fail: check IDs that have to be among the failed checks (the negative control).
+    Every requirement is a (check ID, resource) pair, never a check ID alone: one
+    resource passing a rule must not stand in for another resource it did not pass.
+
+    must_pass:    pairs that have to be PASSED (custom rules on the secure example).
+                  A pair that failed, was suppressed, or produced no result at all
+                  (UNKNOWN) counts against the gate.
+    must_fail:    pairs that have to be FAILED (the negative control).
+    must_resolve: pairs that have to produce a definite result, pass or fail.
+    deferred:     pairs excused from must_pass in this scan only (DEFERRED_TO_PLAN_SCAN).
+                  Being listed here does not excuse a FAILED result.
     """
-    failed_ids = sorted({f["id"] for f in failed})
+    passed_pairs = {(p["id"], p["resource"]) for p in passed}
+    failed_pairs = {(f["id"], f["resource"]) for f in failed}
+    skipped_pairs = {(s["id"], s["resource"]) for s in skipped}
+    deferred = sorted(set(deferred or []) & set(must_pass or []))
+    must_pass = sorted(set(must_pass or []) - set(deferred))
+    must_fail = sorted(set(must_fail or []))
+    must_resolve = sorted(set(must_resolve or []))
+
+    not_passed = [p for p in must_pass if p not in passed_pairs]
+    missing_expected = [p for p in must_fail if p not in failed_pairs]
+    unresolved = [p for p in must_resolve if p not in passed_pairs | failed_pairs | skipped_pairs]
+
     observed = "fail" if failed else "pass"
+    ok = observed == expected and not not_passed and not missing_expected and not unresolved
     summary = f"{passed_count} passed, {len(failed)} failed, {suppressed} suppressed"
-    not_evaluated = sorted(set(must_pass) - passed_ids)
-    missing_expected = sorted(set(must_fail) - set(failed_ids))
-    ok = observed == expected and not not_evaluated and not missing_expected
-    if expected == "fail" and observed == "fail":
-        caught = len(must_fail) - len(missing_expected)
-        summary += f"; {caught} of {len(must_fail)} expected check IDs failed"
-    if not_evaluated:
-        summary += f"; custom rules not evaluated: {', '.join(not_evaluated)}"
+    if must_pass:
+        summary += f"; custom rules passed on {len(must_pass) - len(not_passed)} of {len(must_pass)} resources they apply to"
+    if deferred:
+        summary += f"; {len(deferred)} deferred to the plan scan: " + ", ".join(pair_text(p) for p in deferred)
+    if expected == "fail" and observed == "fail" and must_fail:
+        summary += f"; {len(must_fail) - len(missing_expected)} of {len(must_fail)} expected findings failed"
+    if not_passed:
+        summary += "; custom rule did not pass: " + ", ".join(pair_text(p) for p in not_passed)
     if missing_expected:
-        summary += f"; expected failures missing: {', '.join(missing_expected)}"
+        summary += "; expected findings missing: " + ", ".join(pair_text(p) for p in missing_expected)
+    if unresolved:
+        summary += "; no result (UNKNOWN or not evaluated): " + ", ".join(pair_text(p) for p in unresolved)
     return make_step(
         target,
         check,
@@ -455,11 +535,15 @@ def judge_scan(
         passed=passed_count,
         failed=len(failed),
         suppressed=suppressed,
-        passed_check_ids=sorted(passed_ids),
-        failed_check_ids=failed_ids,
+        passed_check_ids=sorted({p[0] for p in passed_pairs}),
+        failed_check_ids=sorted({p[0] for p in failed_pairs}),
+        failed_pairs=[list(p) for p in sorted(failed_pairs)],
         failed_checks=failed,
-        missing_expected=missing_expected,
-        custom_rules_not_evaluated=not_evaluated,
+        custom_rule_pairs_required=len(must_pass) + len(must_resolve),
+        custom_rules_deferred_to_plan_scan=[pair_text(p) for p in deferred],
+        custom_rules_not_passed=[pair_text(p) for p in not_passed],
+        custom_rules_unresolved=[pair_text(p) for p in unresolved],
+        missing_expected=[pair_text(p) for p in missing_expected],
     )
 
 
@@ -469,8 +553,10 @@ def step_checkov(
     path: str | Path,
     expected: str,
     var_file: str | None = None,
-    must_pass: list[str] | None = None,
-    must_fail: list[str] | None = None,
+    must_pass: list[Pair] | None = None,
+    must_fail: list[Pair] | None = None,
+    must_resolve: list[Pair] | None = None,
+    deferred: list[Pair] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
     """Run Checkov on an HCL directory (mode "hcl") or a plan JSON file (mode "plan")."""
     check = "Checkov (HCL)" if mode == "hcl" else "Checkov (plan JSON)"
@@ -498,12 +584,15 @@ def step_checkov(
         target,
         check,
         expected,
-        passed_ids={p["id"] for p in parsed["passed"]},
+        passed=parsed["passed"],
         failed=parsed["failed"],
-        suppressed=len(parsed["skipped"]),
+        skipped=parsed["skipped"],
         passed_count=len(parsed["passed"]),
-        must_pass=must_pass or [],
-        must_fail=must_fail or [],
+        suppressed=len(parsed["skipped"]),
+        must_pass=must_pass,
+        must_fail=must_fail,
+        must_resolve=must_resolve,
+        deferred=deferred,
     )
     return step, parsed["skipped"]
 
@@ -513,16 +602,14 @@ def parse_trivy(text: str) -> dict[str, Any] | None:
         data = json.loads(text)
     except ValueError:
         return None
-    passed = 0
-    passed_ids: set[str] = set()
+    passed: list[dict[str, str]] = []
     failed: list[dict[str, str]] = []
     for result in data.get("Results") or []:
         for item in result.get("Misconfigurations") or []:
+            cause = item.get("CauseMetadata") or {}
             if item.get("Status") == "PASS":
-                passed += 1
-                passed_ids.add(item["ID"])
+                passed.append({"id": item["ID"], "resource": cause.get("Resource", "")})
             elif item.get("Status") == "FAIL":
-                cause = item.get("CauseMetadata") or {}
                 failed.append(
                     {
                         "id": item["ID"],
@@ -531,8 +618,9 @@ def parse_trivy(text: str) -> dict[str, Any] | None:
                         "severity": item.get("Severity", ""),
                     }
                 )
+    passed.sort(key=lambda p: (p["id"], p["resource"]))
     failed.sort(key=lambda f: (f["id"], f["resource"]))
-    return {"passed": passed, "passed_ids": sorted(passed_ids), "failed": failed}
+    return {"passed": passed, "passed_ids": sorted({p["id"] for p in passed}), "failed": failed}
 
 
 def step_trivy(
@@ -541,7 +629,7 @@ def step_trivy(
     directory: str,
     expected: str,
     var_file: str | None = None,
-    must_fail: list[str] | None = None,
+    must_fail: list[Pair] | None = None,
     suppressed: int = 0,
 ) -> dict[str, Any]:
     check = "Trivy config (HCL)"
@@ -556,18 +644,18 @@ def step_trivy(
     parsed = parse_trivy(out_file.read_text(encoding="utf-8")) if out_file.exists() else None
     if parsed is None or proc.returncode not in (0, 1):
         return make_step(target, check, expected, "error", last_lines(proc.stderr or proc.stdout, 4), ok=False)
-    if parsed["passed"] + len(parsed["failed"]) == 0:
+    if len(parsed["passed"]) + len(parsed["failed"]) == 0:
         return make_step(target, check, expected, "error", "Trivy evaluated no checks", ok=False)
     return judge_scan(
         target,
         check,
         expected,
-        passed_ids=set(parsed["passed_ids"]),
+        passed=parsed["passed"],
         failed=parsed["failed"],
+        skipped=[],
+        passed_count=len(parsed["passed"]),
         suppressed=suppressed,
-        passed_count=parsed["passed"],
-        must_pass=[],
-        must_fail=must_fail or [],
+        must_fail=must_fail,
     )
 
 
@@ -674,9 +762,8 @@ def run_all(terraform: str, tflint: str, trivy: str) -> dict[str, Any]:
     render this same document."""
     checkov_command()  # fail early, with a clear message, if Checkov is missing
     expected = load_expected_findings()
-    checkov_must_fail = [e["id"] for e in expected["checkov"]]
-    trivy_must_fail = [e["id"] for e in expected["trivy"]]
-    custom_ids = sorted(CUSTOM_RULES)
+    checkov_must_fail = [(e["id"], e["resource"]) for e in expected["checkov"]]
+    trivy_must_fail = [(e["id"], e["resource"]) for e in expected["trivy"]]
     steps: list[dict[str, Any]] = []
 
     def add(step: dict[str, Any]) -> dict[str, Any]:
@@ -713,7 +800,6 @@ def run_all(terraform: str, tflint: str, trivy: str) -> dict[str, Any]:
         ("insecure", INSECURE_DIR, None, "fail"),
     ):
         log(f"Policy gate: {directory} (expected to {want})")
-        must_pass = custom_ids if want == "pass" else []
         must_fail = checkov_must_fail if want == "fail" else []
 
         plan_json: Path | None = None
@@ -723,12 +809,21 @@ def run_all(terraform: str, tflint: str, trivy: str) -> dict[str, Any]:
         else:
             add(skipped_step(target, "terraform plan (offline, no credentials)", "pass", "init failed"))
 
-        step, skips = step_checkov(target, "hcl", directory, want, var_file, must_pass, must_fail)
+        # The custom rules' applicable resources come from the plan. Secure: each must
+        # PASS. Insecure: each must give a definite result. Without a plan they are
+        # unknown, which is itself recorded as a gap rather than silently skipped.
+        applicable = applicable_custom_pairs(plan_json) or [("custom rules", "no plan, so their resources are unknown")]
+        must_pass = applicable if want == "pass" else []
+        must_resolve = applicable if want == "fail" else []
+
+        step, skips = step_checkov(
+            target, "hcl", directory, want, var_file, must_pass, must_fail, must_resolve, deferred=sorted(DEFERRED_TO_PLAN_SCAN)
+        )
         add(step)
         checkov_skips += skips
 
         if plan_json is not None:
-            step, skips = step_checkov(target, "plan", plan_json, want, None, must_pass, must_fail)
+            step, skips = step_checkov(target, "plan", plan_json, want, None, must_pass, must_fail, must_resolve)
             add(step)
             checkov_skips += skips
         else:
@@ -758,33 +853,38 @@ def build_results(
 ) -> dict[str, Any]:
     by_key = {(s["target"], s["check"]): s for s in steps}
 
-    def failed_ids(target: str, check: str) -> set[str]:
-        return set(by_key.get((target, check), {}).get("details", {}).get("failed_check_ids", []))
+    def failed_pairs(target: str, check: str) -> set[Pair]:
+        details = by_key.get((target, check), {}).get("details", {})
+        return {(p[0], p[1]) for p in details.get("failed_pairs", [])}
 
-    hcl_failed = failed_ids("insecure", "Checkov (HCL)")
-    plan_failed = failed_ids("insecure", "Checkov (plan JSON)")
-    trivy_failed = failed_ids("insecure", "Trivy config (HCL)")
+    hcl_failed = failed_pairs("insecure", "Checkov (HCL)")
+    plan_failed = failed_pairs("insecure", "Checkov (plan JSON)")
+    trivy_failed = failed_pairs("insecure", "Trivy config (HCL)")
 
     negative_control = []
     for entry in expected["checkov"]:
+        pair = (entry["id"], entry["resource"])
         negative_control.append(
             {
                 "scanner": "checkov",
                 "id": entry["id"],
+                "resource": entry["resource"],
                 "custom": bool(entry.get("custom")),
                 "catches": entry["catches"],
-                "failed_in_hcl_scan": entry["id"] in hcl_failed,
-                "failed_in_plan_scan": entry["id"] in plan_failed,
+                "failed_in_hcl_scan": pair in hcl_failed,
+                "failed_in_plan_scan": pair in plan_failed,
             }
         )
     for entry in expected["trivy"]:
+        pair = (entry["id"], entry["resource"])
         negative_control.append(
             {
                 "scanner": "trivy",
                 "id": entry["id"],
+                "resource": entry["resource"],
                 "custom": False,
                 "catches": entry["catches"],
-                "failed_in_hcl_scan": entry["id"] in trivy_failed,
+                "failed_in_hcl_scan": pair in trivy_failed,
                 "failed_in_plan_scan": None,
             }
         )
@@ -810,7 +910,7 @@ def build_results(
     verdict["ok"] = all(verdict.values())
 
     return {
-        "schema": 1,
+        "schema": 2,
         "applied_to_aws": False,
         "aws_credentials_used": False,
         "tools": versions,
@@ -855,7 +955,7 @@ def render_text(results: dict[str, Any]) -> str:
     lines.append("  ".join("-" * w for w in widths) + "  ------")
     lines += [fmt(r) for r in rows]
     lines.append("")
-    lines.append("Negative control (examples/insecure): checks that must fail")
+    lines.append("Negative control (examples/insecure): each check that must fail, on each resource")
     for item in results["negative_control"]:
         hcl = "FAILED" if item["failed_in_hcl_scan"] else "MISSING"
         if item["failed_in_plan_scan"] is None:
@@ -863,7 +963,9 @@ def render_text(results: dict[str, Any]) -> str:
         else:
             plan = "FAILED" if item["failed_in_plan_scan"] else "MISSING"
         tag = " (custom)" if item["custom"] else ""
-        lines.append(f"  {item['scanner']:<8}{item['id'] + tag:<22}HCL: {hcl:<8}plan: {plan:<8}{item['catches']}")
+        lines.append(
+            f"  {item['scanner']:<8}{item['id'] + tag:<22}{item['resource']:<58}HCL: {hcl:<8}plan: {plan:<8}{item['catches']}"
+        )
     lines.append("")
     lines.append(f"Suppressions on the secure path: {len(results['suppressions'])}, each with a reason")
     for item in results["suppressions"]:
@@ -911,12 +1013,13 @@ def render_negative_control_md(results: dict[str, Any]) -> str:
                 item["scanner"],
                 f"`{item['id']}`",
                 "custom" if item["custom"] else "built-in",
+                f"`{item['resource']}`",
                 item["catches"],
                 hcl,
                 plan,
             ]
         )
-    return md_table(["Scanner", "Check", "Rule", "Planted misconfiguration", "HCL scan", "Plan scan"], rows)
+    return md_table(["Scanner", "Check", "Rule", "Resource", "Planted misconfiguration", "HCL scan", "Plan scan"], rows)
 
 
 def render_suppressions_md(results: dict[str, Any]) -> str:
@@ -946,7 +1049,7 @@ def render_readme_block(results: dict[str, Any]) -> str:
             f"Checkov {tools['checkov']}, Trivy {tools['trivy']}, TFLint {tools['tflint']}.",
             "",
             f"- Secure gate passed: **{yes_no(verdict['secure_gate_passed'])}**",
-            f"- Negative control caught (the gate failed on `examples/insecure` with every expected check): "
+            f"- Negative control caught (the gate failed on `examples/insecure` with every expected finding, on its resource): "
             f"**{yes_no(verdict['negative_control_caught'])}**",
             f"- Every suppression has a reason: **{yes_no(verdict['suppressions_all_have_reasons'])}**",
             "- Applied to AWS: **no**",

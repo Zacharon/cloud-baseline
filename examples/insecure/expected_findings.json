@@ -1,124 +1,61 @@
 {
-  "note": "Checks the policy gate must report as FAILED on examples/insecure. demo.py and tests/test_negative_control.py fail the build if any of these is missing. Every Checkov ID must fail in both the HCL scan and the plan scan.",
+  "note": "Each entry is one planted defect: a check that must report FAILED on one resource of examples/insecure. demo.py and tests/test_negative_control.py fail the build if any pair is missing. Every Checkov pair must fail in both the HCL scan and the plan scan. Where a check covers several defects, each defect is on its own resource, so each has its own pair.",
   "checkov": [
-    {
-      "id": "CKV2_CB_1",
-      "custom": true,
-      "catches": "Bucket 'public' has a public access block with every setting off. Bucket 'forgotten' has none."
-    },
-    {
-      "id": "CKV2_CB_2",
-      "custom": true,
-      "catches": "No bucket, role or policy carries the Owner, Environment and DataClassification tags."
-    },
-    {
-      "id": "CKV2_CB_3",
-      "custom": true,
-      "catches": "Bucket 'forgotten' has no bucket policy, so nothing refuses plain HTTP."
-    },
-    {
-      "id": "CKV_CB_4",
-      "custom": true,
-      "catches": "The policy on bucket 'public' has no statement denying requests when aws:SecureTransport is false."
-    },
-    {
-      "id": "CKV_AWS_53",
-      "custom": false,
-      "catches": "block_public_acls = false"
-    },
-    {
-      "id": "CKV_AWS_54",
-      "custom": false,
-      "catches": "block_public_policy = false"
-    },
-    {
-      "id": "CKV_AWS_55",
-      "custom": false,
-      "catches": "ignore_public_acls = false"
-    },
-    {
-      "id": "CKV_AWS_56",
-      "custom": false,
-      "catches": "restrict_public_buckets = false"
-    },
-    {
-      "id": "CKV2_AWS_6",
-      "custom": false,
-      "catches": "Buckets without an effective public access block."
-    },
-    {
-      "id": "CKV_AWS_20",
-      "custom": false,
-      "catches": "acl = \"public-read\" on bucket 'public'."
-    },
-    {
-      "id": "CKV2_AWS_65",
-      "custom": false,
-      "catches": "object_ownership = \"BucketOwnerPreferred\" leaves ACLs enabled."
-    },
-    {
-      "id": "CKV_AWS_70",
-      "custom": false,
-      "catches": "Bucket policy allows s3:GetObject to Principal \"*\"."
-    },
-    {
-      "id": "CKV_AWS_21",
-      "custom": false,
-      "catches": "No versioning on either bucket."
-    },
-    {
-      "id": "CKV_AWS_18",
-      "custom": false,
-      "catches": "No access logging on either bucket."
-    },
-    {
-      "id": "CKV_AWS_62",
-      "custom": false,
-      "catches": "IAM policy allows Action \"*\" on Resource \"*\" (full admin)."
-    },
-    {
-      "id": "CKV_AWS_63",
-      "custom": false,
-      "catches": "IAM policy uses \"*\" as its action."
-    },
-    {
-      "id": "CKV_AWS_60",
-      "custom": false,
-      "catches": "Role trust policy lets Principal AWS \"*\" assume the role."
-    }
+    {"id": "CKV2_CB_1", "resource": "aws_s3_bucket.public", "custom": true, "catches": "Public access block with all four settings off."},
+    {"id": "CKV2_CB_1", "resource": "aws_s3_bucket.forgotten", "custom": true, "catches": "No public access block at all."},
+    {"id": "CKV2_CB_1", "resource": "aws_s3_bucket.pab_acls_not_blocked", "custom": true, "catches": "Only block_public_acls is off."},
+    {"id": "CKV2_CB_1", "resource": "aws_s3_bucket.pab_policy_not_blocked", "custom": true, "catches": "Only block_public_policy is off."},
+    {"id": "CKV2_CB_1", "resource": "aws_s3_bucket.pab_acls_not_ignored", "custom": true, "catches": "Only ignore_public_acls is off. Built-in CKV2_AWS_6 does not check this setting."},
+    {"id": "CKV2_CB_1", "resource": "aws_s3_bucket.pab_buckets_not_restricted", "custom": true, "catches": "Only restrict_public_buckets is off. Built-in CKV2_AWS_6 does not check this setting."},
+
+    {"id": "CKV2_CB_2", "resource": "aws_s3_bucket.public", "custom": true, "catches": "No tags at all."},
+    {"id": "CKV2_CB_2", "resource": "aws_iam_policy.admin", "custom": true, "catches": "Owner tag missing."},
+    {"id": "CKV2_CB_2", "resource": "aws_iam_role.anyone", "custom": true, "catches": "Environment tag present but empty."},
+    {"id": "CKV2_CB_2", "resource": "aws_s3_bucket.forgotten", "custom": true, "catches": "DataClassification tag present but only whitespace."},
+
+    {"id": "CKV2_CB_3", "resource": "aws_s3_bucket.forgotten", "custom": true, "catches": "No bucket policy, so nothing refuses plain HTTP."},
+
+    {"id": "CKV_CB_4", "resource": "aws_s3_bucket_policy.public", "custom": true, "catches": "No statement denying requests when aws:SecureTransport is false."},
+    {"id": "CKV_CB_4", "resource": "aws_s3_bucket_policy.tls_prefix_only", "custom": true, "catches": "TLS deny covers one prefix, not every object."},
+    {"id": "CKV_CB_4", "resource": "aws_s3_bucket_policy.tls_narrowed", "custom": true, "catches": "TLS deny narrowed by an extra source-IP condition."},
+    {"id": "CKV_CB_4", "resource": "aws_s3_bucket_policy.tls_wrong_bucket", "custom": true, "catches": "Complete TLS deny that names a different bucket."},
+
+    {"id": "CKV_AWS_53", "resource": "aws_s3_bucket_public_access_block.public", "custom": false, "catches": "block_public_acls = false (with the other three)."},
+    {"id": "CKV_AWS_53", "resource": "aws_s3_bucket_public_access_block.pab_acls_not_blocked", "custom": false, "catches": "block_public_acls = false on its own."},
+    {"id": "CKV_AWS_54", "resource": "aws_s3_bucket_public_access_block.public", "custom": false, "catches": "block_public_policy = false (with the other three)."},
+    {"id": "CKV_AWS_54", "resource": "aws_s3_bucket_public_access_block.pab_policy_not_blocked", "custom": false, "catches": "block_public_policy = false on its own."},
+    {"id": "CKV_AWS_55", "resource": "aws_s3_bucket_public_access_block.public", "custom": false, "catches": "ignore_public_acls = false (with the other three)."},
+    {"id": "CKV_AWS_55", "resource": "aws_s3_bucket_public_access_block.pab_acls_not_ignored", "custom": false, "catches": "ignore_public_acls = false on its own."},
+    {"id": "CKV_AWS_56", "resource": "aws_s3_bucket_public_access_block.public", "custom": false, "catches": "restrict_public_buckets = false (with the other three)."},
+    {"id": "CKV_AWS_56", "resource": "aws_s3_bucket_public_access_block.pab_buckets_not_restricted", "custom": false, "catches": "restrict_public_buckets = false on its own."},
+    {"id": "CKV2_AWS_6", "resource": "aws_s3_bucket.public", "custom": false, "catches": "Public access block that blocks nothing."},
+    {"id": "CKV2_AWS_6", "resource": "aws_s3_bucket.forgotten", "custom": false, "catches": "No public access block."},
+    {"id": "CKV_AWS_20", "resource": "aws_s3_bucket.public", "custom": false, "catches": "acl = \"public-read\"."},
+    {"id": "CKV2_AWS_65", "resource": "aws_s3_bucket_ownership_controls.public", "custom": false, "catches": "object_ownership = \"BucketOwnerPreferred\" leaves ACLs enabled."},
+    {"id": "CKV_AWS_70", "resource": "aws_s3_bucket_policy.public", "custom": false, "catches": "Bucket policy allows s3:GetObject to Principal \"*\"."},
+    {"id": "CKV_AWS_21", "resource": "aws_s3_bucket.public", "custom": false, "catches": "No versioning."},
+    {"id": "CKV_AWS_21", "resource": "aws_s3_bucket.forgotten", "custom": false, "catches": "No versioning."},
+    {"id": "CKV_AWS_18", "resource": "aws_s3_bucket.public", "custom": false, "catches": "No access logging."},
+    {"id": "CKV_AWS_18", "resource": "aws_s3_bucket.forgotten", "custom": false, "catches": "No access logging."},
+    {"id": "CKV_AWS_62", "resource": "aws_iam_policy.admin", "custom": false, "catches": "IAM policy allows Action \"*\" on Resource \"*\" (full admin)."},
+    {"id": "CKV_AWS_63", "resource": "aws_iam_policy.admin", "custom": false, "catches": "IAM policy uses \"*\" as its action."},
+    {"id": "CKV_AWS_60", "resource": "aws_iam_role.anyone", "custom": false, "catches": "Role trust policy lets Principal AWS \"*\" assume the role."}
   ],
   "trivy": [
-    {
-      "id": "AWS-0086",
-      "catches": "Public ACLs are not blocked."
-    },
-    {
-      "id": "AWS-0087",
-      "catches": "Public bucket policies are not blocked."
-    },
-    {
-      "id": "AWS-0091",
-      "catches": "Public ACLs are not ignored."
-    },
-    {
-      "id": "AWS-0093",
-      "catches": "Public buckets are not restricted."
-    },
-    {
-      "id": "AWS-0094",
-      "catches": "Bucket 'forgotten' has no public access block at all."
-    },
-    {
-      "id": "AWS-0092",
-      "catches": "acl = \"public-read\" on bucket 'public'."
-    },
-    {
-      "id": "AWS-0090",
-      "catches": "No versioning on either bucket."
-    },
-    {
-      "id": "AWS-0089",
-      "catches": "No access logging on either bucket."
-    }
+    {"id": "AWS-0086", "resource": "aws_s3_bucket_public_access_block.public", "catches": "Public ACLs are not blocked."},
+    {"id": "AWS-0086", "resource": "aws_s3_bucket_public_access_block.pab_acls_not_blocked", "catches": "Public ACLs are not blocked (only setting off)."},
+    {"id": "AWS-0086", "resource": "aws_s3_bucket.forgotten", "catches": "No public access block, so public ACLs are not blocked."},
+    {"id": "AWS-0087", "resource": "aws_s3_bucket_public_access_block.public", "catches": "Public bucket policies are not blocked."},
+    {"id": "AWS-0087", "resource": "aws_s3_bucket_public_access_block.pab_policy_not_blocked", "catches": "Public bucket policies are not blocked (only setting off)."},
+    {"id": "AWS-0091", "resource": "aws_s3_bucket_public_access_block.public", "catches": "Public ACLs are not ignored."},
+    {"id": "AWS-0091", "resource": "aws_s3_bucket_public_access_block.pab_acls_not_ignored", "catches": "Public ACLs are not ignored (only setting off)."},
+    {"id": "AWS-0093", "resource": "aws_s3_bucket_public_access_block.public", "catches": "Public buckets are not restricted."},
+    {"id": "AWS-0093", "resource": "aws_s3_bucket_public_access_block.pab_buckets_not_restricted", "catches": "Public buckets are not restricted (only setting off)."},
+    {"id": "AWS-0094", "resource": "aws_s3_bucket.forgotten", "catches": "No public access block at all."},
+    {"id": "AWS-0092", "resource": "aws_s3_bucket_acl.public", "catches": "acl = \"public-read\"."},
+    {"id": "AWS-0090", "resource": "aws_s3_bucket.public", "catches": "No versioning."},
+    {"id": "AWS-0090", "resource": "aws_s3_bucket.forgotten", "catches": "No versioning."},
+    {"id": "AWS-0089", "resource": "aws_s3_bucket.public", "catches": "No access logging."},
+    {"id": "AWS-0089", "resource": "aws_s3_bucket.forgotten", "catches": "No access logging."}
   ]
 }

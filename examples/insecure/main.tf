@@ -84,7 +84,8 @@ resource "aws_s3_bucket_acl" "public" {
 }
 
 resource "aws_s3_bucket_policy" "public" {
-  bucket = aws_s3_bucket.public.id
+  # .bucket, as in the module, so CKV_CB_4 can resolve which bucket this is.
+  bucket = aws_s3_bucket.public.bucket
 
   # Misconfiguration: anonymous read of every object, and no TLS requirement.
   policy = jsonencode({
@@ -105,7 +106,14 @@ resource "aws_s3_bucket_policy" "public" {
 
 resource "aws_s3_bucket" "forgotten" {
   bucket = "cloud-baseline-insecure-forgotten"
-  # Misconfiguration: no public access block, no bucket policy, no tags, nothing else.
+  # Misconfiguration: no public access block, no bucket policy, nothing else.
+
+  # Misconfiguration: DataClassification is present but only whitespace.
+  tags = {
+    Owner              = "platform-team"
+    Environment        = "demo"
+    DataClassification = "   "
+  }
 
   depends_on = [terraform_data.apply_guard]
 }
@@ -128,6 +136,12 @@ resource "aws_iam_policy" "admin" {
     ]
   })
 
+  # Misconfiguration: no Owner tag.
+  tags = {
+    Environment        = "demo"
+    DataClassification = "internal"
+  }
+
   depends_on = [terraform_data.apply_guard]
 }
 
@@ -146,6 +160,13 @@ resource "aws_iam_role" "anyone" {
       },
     ]
   })
+
+  # Misconfiguration: Environment is present but empty.
+  tags = {
+    Owner              = "platform-team"
+    Environment        = ""
+    DataClassification = "internal"
+  }
 
   depends_on = [terraform_data.apply_guard]
 }
