@@ -1,0 +1,79 @@
+# Offline checks and the policy gate.
+#
+# This workflow holds no cloud credentials and requests none. It never runs
+# `terraform apply`. Everything it does, `python demo.py` also does on a laptop.
+#
+# A real deployment job is deliberately absent. docs/deploy-with-oidc.md shows how one
+# would authenticate (GitHub OIDC to an AWS role, no stored keys). It is documentation
+# only and nothing in this repository runs it.
+
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+# Read-only token for every job. No job below asks for more.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Offline checks and policy gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install Terraform, TFLint, Trivy and actionlint (pinned, checksum verified)
+        run: |
+          bash ci/install-tools.sh "$RUNNER_TEMP/tools"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+
+      - name: Lint the workflows
+        run: actionlint
+
+      - name: Install Checkov and pytest (pinned, hash verified)
+        run: python -m pip install --require-hashes --requirement requirements.txt
+
+      - name: Run every offline check and the policy gate
+        env:
+          # One copy of the AWS provider, shared by the three Terraform directories.
+          TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/tf-plugin-cache
+        run: |
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          python demo.py
+
+      - name: Committed reports match this run
+        run: git diff --exit-code -- reports README.md
+
+      - name: Run the tests
+        env:
+          TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/tf-plugin-cache
+          # Reuse the results of the demo.py step above instead of running the gate twice.
+          CLOUD_BASELINE_REUSE_RUN: "1"
+        run: python -m pytest
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-reports
+          path: reports/
+          if-no-files-found: warn
