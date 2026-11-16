@@ -8,6 +8,18 @@ variable "bucket_name" {
     condition     = can(regex("^[a-z0-9][a-z0-9-]{1,49}[a-z0-9]$", var.bucket_name))
     error_message = "bucket_name must be 3 to 51 characters of lowercase letters, digits and hyphens, and must start and end with a letter or digit."
   }
+
+  validation {
+    # Reserved by AWS (S3 general purpose bucket naming rules, checked 2026-11-16).
+    # ".mrap" is also reserved but cannot occur: dots are already refused above.
+    # "-an" is allowed only in the account regional namespace, which this module does
+    # not use. The log bucket's name adds "-access-logs", so it inherits the prefixes.
+    condition = !anytrue(concat(
+      [for prefix in ["xn--", "sthree-", "amzn-s3-demo-"] : startswith(var.bucket_name, prefix)],
+      [for suffix in ["-s3alias", "--ol-s3", "--x-s3", "--table-s3", "-an"] : endswith(var.bucket_name, suffix)],
+    ))
+    error_message = "bucket_name uses a prefix (xn--, sthree-, amzn-s3-demo-) or suffix (-s3alias, --ol-s3, --x-s3, --table-s3, -an) that AWS reserves."
+  }
 }
 
 variable "account_id" {
@@ -41,6 +53,62 @@ variable "reader_principal_arns" {
     ])
     error_message = "Each reader principal must be a specific IAM role or user ARN (arn:aws:iam::<account>:role/<name>). An account-root ARN trusts every identity in that account and is rejected."
   }
+
+  validation {
+    condition = var.reader_external_id != null || alltrue([
+      for arn in var.reader_principal_arns : try(split(":", arn)[4], "") == var.account_id
+    ])
+    error_message = "A reader principal from another AWS account needs reader_external_id to be set."
+  }
+}
+
+variable "reader_external_id" {
+  description = "External ID that callers must pass to assume the reader role. Required when any reader principal is in another AWS account: without it, a cross-account principal is rejected. When set, it applies to every reader."
+  type        = string
+  default     = null
+
+  validation {
+    # Length is checked outside the regex: Terraform's RE2 engine refuses a repeat
+    # count above 1000, so "{2,1224}" never compiles and can() is always false.
+    condition = var.reader_external_id == null || (
+      length(coalesce(var.reader_external_id, "")) >= 2 &&
+      length(coalesce(var.reader_external_id, "")) <= 1224 &&
+      can(regex("^[A-Za-z0-9+=,.@:/-]+$", coalesce(var.reader_external_id, "")))
+    )
+    error_message = "reader_external_id must be null, or 2 to 1224 characters from letters, digits and +=,.@:/-."
+  }
+}
+
+variable "reader_permissions_boundary_arn" {
+  description = "Optional IAM managed policy ARN to set as the reader role's permissions boundary. A deploy role that may only create roles carrying a boundary (docs/deploy-with-oidc.md) needs this set to that boundary."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.reader_permissions_boundary_arn == null || can(regex("^arn:aws[a-z-]*:iam::([0-9]{12}|aws):policy/[A-Za-z0-9+=,.@_/-]+$", coalesce(var.reader_permissions_boundary_arn, "")))
+    error_message = "reader_permissions_boundary_arn must be null or an IAM policy ARN (arn:aws:iam::<account>:policy/<name>)."
+  }
+}
+
+variable "admin_role_arns" {
+  description = <<-EOT
+    Optional IAM role ARNs that alone may change either bucket's security configuration
+    (policy, public access block, versioning, logging, encryption, lifecycle, ownership,
+    ACL, deletion) or permanently delete object versions and access logs. Empty (the
+    default) adds nothing. LOCKOUT WARNING: once set, every other identity is denied
+    those actions, including the one running Terraform unless it is listed. A wrong
+    list can leave only the account root user able to delete the bucket policy.
+  EOT
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition = alltrue([
+      for arn in var.admin_role_arns :
+      can(regex("^arn:aws[a-z-]*:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$", arn)) && !strcontains(arn, "*")
+    ])
+    error_message = "Each admin_role_arns entry must be a specific IAM role ARN (arn:aws:iam::<account>:role/<name>), with no wildcard."
+  }
 }
 
 variable "tags" {
@@ -57,7 +125,7 @@ variable "tags" {
 }
 
 variable "kms_key_arn" {
-  description = "Optional customer-managed KMS key ARN. Null (the default) uses SSE-S3 (AES256), which has no key charge. Set it to encrypt the data bucket with SSE-KMS."
+  description = "Optional ARN of an existing customer-managed KMS key in the same region as the bucket. Null (the default) uses SSE-S3 (AES256). Set it to encrypt the data bucket with SSE-KMS. The module neither creates the key nor changes its key policy: that policy must let this account's IAM policies grant kms:Decrypt, or name the reader role, for reads to work."
   type        = string
   default     = null
 

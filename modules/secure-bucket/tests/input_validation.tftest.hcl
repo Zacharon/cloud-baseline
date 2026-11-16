@@ -58,6 +58,46 @@ run "rejects_account_root_reader_principal" {
   expect_failures = [var.reader_principal_arns]
 }
 
+run "rejects_cross_account_reader_without_external_id" {
+  command = plan
+
+  variables {
+    reader_principal_arns = ["arn:aws:iam::444455556666:role/partner-reader"]
+  }
+
+  expect_failures = [var.reader_principal_arns]
+}
+
+run "rejects_malformed_external_id" {
+  command = plan
+
+  variables {
+    reader_external_id = "x"
+  }
+
+  expect_failures = [var.reader_external_id]
+}
+
+run "rejects_wildcard_admin_role" {
+  command = plan
+
+  variables {
+    admin_role_arns = ["arn:aws:iam::111122223333:role/*"]
+  }
+
+  expect_failures = [var.admin_role_arns]
+}
+
+run "rejects_admin_that_is_not_a_role" {
+  command = plan
+
+  variables {
+    admin_role_arns = ["arn:aws:iam::111122223333:root"]
+  }
+
+  expect_failures = [var.admin_role_arns]
+}
+
 run "rejects_empty_reader_list" {
   command = plan
 
@@ -124,6 +164,97 @@ run "rejects_bucket_name_too_long_for_log_suffix" {
   }
 
   expect_failures = [var.bucket_name]
+}
+
+# AWS-reserved prefixes and suffixes (S3 general purpose bucket naming rules).
+
+run "rejects_reserved_prefix_xn" {
+  command = plan
+
+  variables {
+    bucket_name = "xn--bad"
+  }
+
+  expect_failures = [var.bucket_name]
+}
+
+run "rejects_reserved_prefix_sthree" {
+  command = plan
+
+  variables {
+    bucket_name = "sthree-data"
+  }
+
+  expect_failures = [var.bucket_name]
+}
+
+run "rejects_reserved_prefix_amzn_s3_demo" {
+  command = plan
+
+  variables {
+    bucket_name = "amzn-s3-demo-data"
+  }
+
+  expect_failures = [var.bucket_name]
+}
+
+run "rejects_reserved_suffix_s3alias" {
+  command = plan
+
+  variables {
+    bucket_name = "data-s3alias"
+  }
+
+  expect_failures = [var.bucket_name]
+}
+
+run "rejects_reserved_suffix_ol_s3" {
+  command = plan
+
+  variables {
+    bucket_name = "data--ol-s3"
+  }
+
+  expect_failures = [var.bucket_name]
+}
+
+run "rejects_reserved_suffix_x_s3" {
+  command = plan
+
+  variables {
+    bucket_name = "data--x-s3"
+  }
+
+  expect_failures = [var.bucket_name]
+}
+
+run "rejects_reserved_suffix_table_s3" {
+  command = plan
+
+  variables {
+    bucket_name = "data--table-s3"
+  }
+
+  expect_failures = [var.bucket_name]
+}
+
+run "rejects_reserved_suffix_an" {
+  command = plan
+
+  variables {
+    bucket_name = "data-an"
+  }
+
+  expect_failures = [var.bucket_name]
+}
+
+run "accepts_names_that_only_contain_reserved_text" {
+  command = plan
+
+  # Reserved text in the middle of a name is fine.
+  variables {
+    bucket_name = "my-xn--x-s3-data-anew"
+  }
 }
 
 run "rejects_malformed_account_id" {

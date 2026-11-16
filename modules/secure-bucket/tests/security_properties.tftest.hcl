@@ -118,6 +118,64 @@ run "non_tls_requests_are_denied" {
     ])
     error_message = "The data bucket policy must deny TLS versions below 1.2."
   }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_s3_bucket_policy.this.policy).Statement : keys(s.Condition) == ["Bool"] || keys(s.Condition) == ["NumericLessThan"]
+      if can(s.Condition.Bool["aws:SecureTransport"]) || can(s.Condition.NumericLessThan["s3:TlsVersion"])
+    ])
+    error_message = "The data bucket's transport denies must have no exemption or extra condition: nothing on AWS's side needs plain HTTP to it."
+  }
+}
+
+run "log_bucket_denies_exempt_only_aws_service_principals" {
+  command = plan
+
+  # Each of the log bucket's two Deny statements carries its transport condition plus
+  # BoolIfExists aws:PrincipalIsAWSService = false, and nothing else. BoolIfExists keeps
+  # the deny in force for anonymous requests, which carry no such key.
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_s3_bucket_policy.logs.policy).Statement :
+      length(keys(s.Condition)) == 2 && try(s.Condition.BoolIfExists["aws:PrincipalIsAWSService"], "") == "false" && length(keys(s.Condition.BoolIfExists)) == 1
+      if s.Effect == "Deny" && (can(s.Condition.Bool["aws:SecureTransport"]) || can(s.Condition.NumericLessThan["s3:TlsVersion"]))
+    ])
+    error_message = "Each log bucket deny must exempt AWS service principals with BoolIfExists, and have no other extra condition."
+  }
+
+  assert {
+    condition = length([
+      for s in jsondecode(aws_s3_bucket_policy.logs.policy).Statement : s
+      if s.Effect == "Deny" && (can(s.Condition.Bool["aws:SecureTransport"]) || can(s.Condition.NumericLessThan["s3:TlsVersion"]))
+    ]) == 2
+    error_message = "The log bucket must keep both transport denies (plain HTTP, and TLS below 1.2)."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_s3_bucket_policy.logs.policy).Statement : !can(s.Condition.Bool["aws:PrincipalIsAWSService"])
+    ])
+    error_message = "A plain Bool on aws:PrincipalIsAWSService would switch the deny off for anonymous requests. Use BoolIfExists."
+  }
+}
+
+run "bucket_policies_name_their_bucket_at_plan_time" {
+  command = plan
+
+  # The policies reference the bucket's name (.bucket), which is known while planning.
+  # That is what lets the policy check CKV_CB_4 match a policy to its bucket in the
+  # plan scan. These overrides-free values come from configuration, not from the mock.
+  # (terraform test cannot see depends_on; tests/test_secure_gate.py reads the
+  # logging-after-policy ordering from the plan's configuration instead.)
+  assert {
+    condition     = aws_s3_bucket_policy.this.bucket == "cb-test-data"
+    error_message = "The data bucket policy must name the data bucket at plan time."
+  }
+
+  assert {
+    condition     = aws_s3_bucket_policy.logs.bucket == "cb-test-data-access-logs"
+    error_message = "The log bucket policy must name the log bucket at plan time."
+  }
 }
 
 run "data_bucket_policy_grants_nothing" {
@@ -183,6 +241,50 @@ run "kms_key_switches_data_bucket_to_sse_kms" {
       s.Action == ["kms:Decrypt"] && s.Resource == ["arn:aws:kms:us-east-1:111122223333:key/11111111-2222-3333-4444-555555555555"]
     ])
     error_message = "With SSE-KMS the reader needs kms:Decrypt on that one key, and nothing wider."
+  }
+}
+
+run "kms_decrypt_is_limited_to_this_bucket_through_s3" {
+  command = plan
+
+  variables {
+    kms_key_arn = "arn:aws:kms:eu-west-1:111122223333:key/11111111-2222-3333-4444-555555555555"
+  }
+
+  # The key may be shared with other buckets or services. The reader may decrypt with
+  # it only through S3, in the key's region, for this bucket.
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.reader.policy).Statement :
+      try(s.Condition.StringEquals["kms:ViaService"], "") == "s3.eu-west-1.amazonaws.com"
+      if contains(s.Action, "kms:Decrypt")
+    ])
+    error_message = "kms:Decrypt must require kms:ViaService = s3.<key region>.amazonaws.com."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.reader.policy).Statement :
+      toset(try(s.Condition.StringLike["kms:EncryptionContext:aws:s3:arn"], [])) == toset(["arn:aws:s3:::cb-test-data", "arn:aws:s3:::cb-test-data/*"])
+      if contains(s.Action, "kms:Decrypt")
+    ])
+    error_message = "kms:Decrypt must require the S3 encryption context to be this bucket (Bucket Key) or one of its objects."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.reader.policy).Statement :
+      length(keys(s.Condition)) == 2 && length(keys(s.Condition.StringEquals)) == 1 && length(keys(s.Condition.StringLike)) == 1
+      if contains(s.Action, "kms:Decrypt")
+    ])
+    error_message = "The kms:Decrypt statement must carry exactly the two conditions, nothing that could widen or blur them."
+  }
+
+  assert {
+    condition = length([
+      for s in jsondecode(aws_iam_policy.reader.policy).Statement : s if contains(s.Action, "kms:Decrypt")
+    ]) == 1
+    error_message = "There must be exactly one kms:Decrypt statement."
   }
 }
 
@@ -337,6 +439,116 @@ run "reader_role_trusts_only_named_principals" {
   assert {
     condition     = aws_iam_role.reader.max_session_duration == 3600
     error_message = "Reader sessions must be limited to one hour."
+  }
+}
+
+run "no_admin_lock_by_default" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for s in concat(jsondecode(aws_s3_bucket_policy.this.policy).Statement, jsondecode(aws_s3_bucket_policy.logs.policy).Statement) :
+      !can(s.Condition.ArnNotLike)
+    ])
+    error_message = "With admin_role_arns empty, neither bucket policy may contain an admin lock."
+  }
+}
+
+run "admin_lock_denies_everyone_but_the_named_roles" {
+  command = plan
+
+  variables {
+    admin_role_arns = ["arn:aws:iam::111122223333:role/platform-admin", "arn:aws:iam::111122223333:role/terraform-deploy"]
+  }
+
+  # Data bucket: configuration changes on the bucket.
+  assert {
+    condition = anytrue([
+      for s in jsondecode(aws_s3_bucket_policy.this.policy).Statement :
+      s.Effect == "Deny" && s.Principal == "*"
+      && toset(s.Action) == toset(["s3:DeleteBucket", "s3:DeleteBucketPolicy", "s3:PutBucketAcl", "s3:PutBucketLogging", "s3:PutBucketOwnershipControls", "s3:PutBucketPolicy", "s3:PutBucketPublicAccessBlock", "s3:PutBucketVersioning", "s3:PutEncryptionConfiguration", "s3:PutLifecycleConfiguration"])
+      && s.Resource == ["arn:aws:s3:::cb-test-data"]
+      && s.Condition == { ArnNotLike = { "aws:PrincipalArn" = ["arn:aws:iam::111122223333:role/platform-admin", "arn:aws:iam::111122223333:role/terraform-deploy"] } }
+    ])
+    error_message = "The data bucket must deny every security-configuration action to principals outside admin_role_arns."
+  }
+
+  # Data bucket: permanent deletion of object versions.
+  assert {
+    condition = anytrue([
+      for s in jsondecode(aws_s3_bucket_policy.this.policy).Statement :
+      s.Effect == "Deny" && s.Principal == "*" && s.Action == ["s3:DeleteObjectVersion"]
+      && s.Resource == ["arn:aws:s3:::cb-test-data/*"]
+      && s.Condition == { ArnNotLike = { "aws:PrincipalArn" = ["arn:aws:iam::111122223333:role/platform-admin", "arn:aws:iam::111122223333:role/terraform-deploy"] } }
+    ])
+    error_message = "The data bucket must deny s3:DeleteObjectVersion to principals outside admin_role_arns."
+  }
+
+  # Log bucket: configuration changes on the bucket.
+  assert {
+    condition = anytrue([
+      for s in jsondecode(aws_s3_bucket_policy.logs.policy).Statement :
+      s.Effect == "Deny" && s.Principal == "*" && contains(s.Action, "s3:PutBucketPolicy") && contains(s.Action, "s3:DeleteBucket") && length(s.Action) == 10
+      && s.Resource == ["arn:aws:s3:::cb-test-data-access-logs"]
+      && can(s.Condition.ArnNotLike["aws:PrincipalArn"])
+    ])
+    error_message = "The log bucket must deny every security-configuration action to principals outside admin_role_arns."
+  }
+
+  # Log bucket: deleting logs at all.
+  assert {
+    condition = anytrue([
+      for s in jsondecode(aws_s3_bucket_policy.logs.policy).Statement :
+      s.Effect == "Deny" && s.Principal == "*" && toset(s.Action) == toset(["s3:DeleteObject", "s3:DeleteObjectVersion"])
+      && s.Resource == ["arn:aws:s3:::cb-test-data-access-logs/*"]
+      && can(s.Condition.ArnNotLike["aws:PrincipalArn"])
+    ])
+    error_message = "The log bucket must deny deleting logs to principals outside admin_role_arns."
+  }
+
+  # The lock adds denies only. The data bucket still grants nothing, and log delivery is
+  # still the log bucket's only Allow.
+  assert {
+    condition = alltrue([for s in jsondecode(aws_s3_bucket_policy.this.policy).Statement : s.Effect == "Deny"]) && length([
+      for s in jsondecode(aws_s3_bucket_policy.logs.policy).Statement : s if s.Effect == "Allow"
+    ]) == 1
+    error_message = "The admin lock must add Deny statements only."
+  }
+}
+
+run "same_account_reader_trust_has_no_condition" {
+  command = plan
+
+  assert {
+    condition     = !can(jsondecode(aws_iam_role.reader.assume_role_policy).Statement[0].Condition)
+    error_message = "Without an external ID the trust policy carries no condition."
+  }
+}
+
+run "external_id_is_required_in_the_trust_policy_when_set" {
+  command = plan
+
+  variables {
+    reader_principal_arns = ["arn:aws:iam::444455556666:role/partner-reader"]
+    reader_external_id    = "cb-partner-7f3a"
+  }
+
+  assert {
+    condition     = jsondecode(aws_iam_role.reader.assume_role_policy).Statement[0].Condition == { StringEquals = { "sts:ExternalId" = "cb-partner-7f3a" } }
+    error_message = "A configured external ID must be required by the trust policy."
+  }
+}
+
+run "reader_role_takes_a_permissions_boundary_when_given" {
+  command = plan
+
+  variables {
+    reader_permissions_boundary_arn = "arn:aws:iam::111122223333:policy/workload-boundary"
+  }
+
+  assert {
+    condition     = aws_iam_role.reader.permissions_boundary == "arn:aws:iam::111122223333:policy/workload-boundary"
+    error_message = "The reader role must carry the supplied permissions boundary."
   }
 }
 
