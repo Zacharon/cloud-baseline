@@ -1,0 +1,1448 @@
+{
+  "applied_to_aws": false,
+  "aws_credentials_used": false,
+  "negative_control": [
+    {
+      "catches": "Bucket 'public' has a public access block with every setting off. Bucket 'forgotten' has none.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_1",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "No bucket, role or policy carries the Owner, Environment and DataClassification tags.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_2",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Bucket 'forgotten' has no bucket policy, so nothing refuses plain HTTP.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_CB_3",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "The policy on bucket 'public' has no statement denying requests when aws:SecureTransport is false.",
+      "custom": true,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_CB_4",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "block_public_acls = false",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_53",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "block_public_policy = false",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_54",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "ignore_public_acls = false",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_55",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "restrict_public_buckets = false",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_56",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Buckets without an effective public access block.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_AWS_6",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "acl = \"public-read\" on bucket 'public'.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_20",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "object_ownership = \"BucketOwnerPreferred\" leaves ACLs enabled.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV2_AWS_65",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Bucket policy allows s3:GetObject to Principal \"*\".",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_70",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "No versioning on either bucket.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_21",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "No access logging on either bucket.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_18",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "IAM policy allows Action \"*\" on Resource \"*\" (full admin).",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_62",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "IAM policy uses \"*\" as its action.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_63",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Role trust policy lets Principal AWS \"*\" assume the role.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": true,
+      "id": "CKV_AWS_60",
+      "scanner": "checkov"
+    },
+    {
+      "catches": "Public ACLs are not blocked.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0086",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "Public bucket policies are not blocked.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0087",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "Public ACLs are not ignored.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0091",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "Public buckets are not restricted.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0093",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "Bucket 'forgotten' has no public access block at all.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0094",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "acl = \"public-read\" on bucket 'public'.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0092",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "No versioning on either bucket.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0090",
+      "scanner": "trivy"
+    },
+    {
+      "catches": "No access logging on either bucket.",
+      "custom": false,
+      "failed_in_hcl_scan": true,
+      "failed_in_plan_scan": null,
+      "id": "AWS-0089",
+      "scanner": "trivy"
+    }
+  ],
+  "schema": 1,
+  "steps": [
+    {
+      "check": "terraform fmt -check",
+      "details": {},
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "all files formatted",
+      "target": "repo"
+    },
+    {
+      "check": "terraform init (lock file read-only)",
+      "details": {},
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "providers match the lock file",
+      "target": "module"
+    },
+    {
+      "check": "terraform validate",
+      "details": {},
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "configuration is valid",
+      "target": "module"
+    },
+    {
+      "check": "tflint",
+      "details": {},
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "no issues",
+      "target": "module"
+    },
+    {
+      "check": "terraform test (mocked provider)",
+      "details": {
+        "counts": {
+          "errored": 0,
+          "failed": 0,
+          "passed": 27,
+          "skipped": 0
+        },
+        "runs": [
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "baseline_inputs_are_accepted",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_wildcard_reader_principal",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_wildcard_inside_reader_arn",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_account_root_reader_principal",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_empty_reader_list",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_missing_required_tag",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_blank_required_tag",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_bucket_name_with_uppercase",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_bucket_name_with_dot",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_bucket_name_too_long_for_log_suffix",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_malformed_account_id",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_kms_alias_instead_of_key_arn",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_zero_day_version_expiry",
+            "status": "pass"
+          },
+          {
+            "file": "tests/input_validation.tftest.hcl",
+            "run": "rejects_log_retention_under_30_days",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "public_access_is_fully_blocked",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "acls_are_disabled",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "non_tls_requests_are_denied",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "data_bucket_policy_grants_nothing",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "encryption_defaults_to_sse_s3",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "kms_key_switches_data_bucket_to_sse_kms",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "versioning_is_enabled",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "access_logs_go_to_the_separate_log_bucket",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "lifecycle_rules_are_set",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "buckets_cannot_be_force_destroyed",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "reader_policy_is_least_privilege",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "reader_role_trusts_only_named_principals",
+            "status": "pass"
+          },
+          {
+            "file": "tests/security_properties.tftest.hcl",
+            "run": "required_tags_reach_every_taggable_resource",
+            "status": "pass"
+          }
+        ]
+      },
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "27 passed, 0 failed, 0 errored, 0 skipped",
+      "target": "module"
+    },
+    {
+      "check": "terraform init (lock file read-only)",
+      "details": {},
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "providers match the lock file",
+      "target": "secure"
+    },
+    {
+      "check": "terraform validate",
+      "details": {},
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "configuration is valid",
+      "target": "secure"
+    },
+    {
+      "check": "tflint",
+      "details": {},
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "no issues",
+      "target": "secure"
+    },
+    {
+      "check": "terraform init (lock file read-only)",
+      "details": {},
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "providers match the lock file",
+      "target": "insecure"
+    },
+    {
+      "check": "terraform validate",
+      "details": {},
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "configuration is valid",
+      "target": "insecure"
+    },
+    {
+      "check": "tflint",
+      "details": {},
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "no issues",
+      "target": "insecure"
+    },
+    {
+      "check": "terraform test (mocked provider)",
+      "details": {
+        "counts": {
+          "errored": 0,
+          "failed": 0,
+          "passed": 2,
+          "skipped": 0
+        },
+        "runs": [
+          {
+            "file": "tests/apply_guard.tftest.hcl",
+            "run": "plan_succeeds_so_the_gate_can_scan_it",
+            "status": "pass"
+          },
+          {
+            "file": "tests/apply_guard.tftest.hcl",
+            "run": "apply_is_refused_by_the_guard",
+            "status": "pass"
+          }
+        ]
+      },
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "2 passed, 0 failed, 0 errored, 0 skipped",
+      "target": "insecure"
+    },
+    {
+      "check": "terraform plan (offline, no credentials)",
+      "details": {
+        "aws_resources_to_create": 18
+      },
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "plan produced: 18 AWS resources to create",
+      "target": "secure"
+    },
+    {
+      "check": "Checkov (HCL)",
+      "details": {
+        "custom_rules_not_evaluated": [],
+        "failed": 0,
+        "failed_check_ids": [],
+        "failed_checks": [],
+        "missing_expected": [],
+        "passed": 51,
+        "passed_check_ids": [
+          "CKV2_AWS_40",
+          "CKV2_AWS_56",
+          "CKV2_AWS_6",
+          "CKV2_AWS_61",
+          "CKV2_AWS_65",
+          "CKV2_CB_1",
+          "CKV2_CB_2",
+          "CKV2_CB_3",
+          "CKV_AWS_18",
+          "CKV_AWS_19",
+          "CKV_AWS_20",
+          "CKV_AWS_21",
+          "CKV_AWS_274",
+          "CKV_AWS_300",
+          "CKV_AWS_393",
+          "CKV_AWS_41",
+          "CKV_AWS_53",
+          "CKV_AWS_54",
+          "CKV_AWS_55",
+          "CKV_AWS_56",
+          "CKV_AWS_57",
+          "CKV_AWS_60",
+          "CKV_AWS_62",
+          "CKV_AWS_63",
+          "CKV_AWS_70",
+          "CKV_AWS_93",
+          "CKV_CB_4"
+        ],
+        "suppressed": 6
+      },
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "51 passed, 0 failed, 6 suppressed",
+      "target": "secure"
+    },
+    {
+      "check": "Checkov (plan JSON)",
+      "details": {
+        "custom_rules_not_evaluated": [],
+        "failed": 0,
+        "failed_check_ids": [],
+        "failed_checks": [],
+        "missing_expected": [],
+        "passed": 58,
+        "passed_check_ids": [
+          "CKV2_AWS_40",
+          "CKV2_AWS_56",
+          "CKV2_AWS_6",
+          "CKV2_AWS_61",
+          "CKV2_AWS_65",
+          "CKV2_CB_1",
+          "CKV2_CB_2",
+          "CKV2_CB_3",
+          "CKV_AWS_18",
+          "CKV_AWS_19",
+          "CKV_AWS_20",
+          "CKV_AWS_21",
+          "CKV_AWS_274",
+          "CKV_AWS_286",
+          "CKV_AWS_287",
+          "CKV_AWS_288",
+          "CKV_AWS_289",
+          "CKV_AWS_290",
+          "CKV_AWS_300",
+          "CKV_AWS_355",
+          "CKV_AWS_393",
+          "CKV_AWS_41",
+          "CKV_AWS_53",
+          "CKV_AWS_54",
+          "CKV_AWS_55",
+          "CKV_AWS_56",
+          "CKV_AWS_57",
+          "CKV_AWS_60",
+          "CKV_AWS_61",
+          "CKV_AWS_62",
+          "CKV_AWS_63",
+          "CKV_AWS_70",
+          "CKV_AWS_93",
+          "CKV_CB_4"
+        ],
+        "suppressed": 6
+      },
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "58 passed, 0 failed, 6 suppressed",
+      "target": "secure"
+    },
+    {
+      "check": "Trivy config (HCL)",
+      "details": {
+        "custom_rules_not_evaluated": [],
+        "failed": 0,
+        "failed_check_ids": [],
+        "failed_checks": [],
+        "missing_expected": [],
+        "passed": 59,
+        "passed_check_ids": [
+          "AWS-0019",
+          "AWS-0056",
+          "AWS-0058",
+          "AWS-0059",
+          "AWS-0060",
+          "AWS-0061",
+          "AWS-0062",
+          "AWS-0063",
+          "AWS-0086",
+          "AWS-0087",
+          "AWS-0090",
+          "AWS-0091",
+          "AWS-0092",
+          "AWS-0093",
+          "AWS-0094",
+          "AWS-0123",
+          "AWS-0140",
+          "AWS-0141",
+          "AWS-0143",
+          "AWS-0320",
+          "AWS-0342",
+          "AWS-0345",
+          "AWS-0346",
+          "AZU-0007",
+          "AZU-0008",
+          "AZU-0009",
+          "AZU-0010",
+          "AZU-0011",
+          "AZU-0012",
+          "AZU-0056",
+          "AZU-0057",
+          "AZU-0058",
+          "AZU-0059",
+          "AZU-0060",
+          "AZU-0061",
+          "GCP-0027",
+          "GCP-0029",
+          "GCP-0030",
+          "GCP-0031",
+          "GCP-0032",
+          "GCP-0033",
+          "GCP-0034",
+          "GCP-0035",
+          "GCP-0036",
+          "GCP-0037",
+          "GCP-0039",
+          "GCP-0041",
+          "GCP-0042",
+          "GCP-0043",
+          "GCP-0044",
+          "GCP-0045",
+          "GCP-0067",
+          "GCP-0070",
+          "GCP-0071",
+          "GCP-0072",
+          "GCP-0073",
+          "GCP-0074",
+          "GCP-0075",
+          "GCP-0076"
+        ],
+        "suppressed": 2
+      },
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "59 passed, 0 failed, 2 suppressed",
+      "target": "secure"
+    },
+    {
+      "check": "terraform plan (offline, no credentials)",
+      "details": {
+        "aws_resources_to_create": 9
+      },
+      "expected": "pass",
+      "observed": "pass",
+      "ok": true,
+      "summary": "plan produced: 9 AWS resources to create",
+      "target": "insecure"
+    },
+    {
+      "check": "Checkov (HCL)",
+      "details": {
+        "custom_rules_not_evaluated": [],
+        "failed": 40,
+        "failed_check_ids": [
+          "CKV2_AWS_40",
+          "CKV2_AWS_6",
+          "CKV2_AWS_61",
+          "CKV2_AWS_62",
+          "CKV2_AWS_65",
+          "CKV2_CB_1",
+          "CKV2_CB_2",
+          "CKV2_CB_3",
+          "CKV_AWS_144",
+          "CKV_AWS_145",
+          "CKV_AWS_18",
+          "CKV_AWS_20",
+          "CKV_AWS_21",
+          "CKV_AWS_286",
+          "CKV_AWS_287",
+          "CKV_AWS_288",
+          "CKV_AWS_289",
+          "CKV_AWS_290",
+          "CKV_AWS_355",
+          "CKV_AWS_379",
+          "CKV_AWS_53",
+          "CKV_AWS_54",
+          "CKV_AWS_55",
+          "CKV_AWS_56",
+          "CKV_AWS_60",
+          "CKV_AWS_62",
+          "CKV_AWS_63",
+          "CKV_AWS_70",
+          "CKV_CB_4"
+        ],
+        "failed_checks": [
+          {
+            "id": "CKV2_AWS_40",
+            "name": "Ensure AWS IAM policy does not allow full IAM privileges",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_65",
+            "name": "Ensure access control lists for S3 buckets are disabled",
+            "resource": "aws_s3_bucket_ownership_controls.public"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_role.anyone"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_CB_3",
+            "name": "Every S3 bucket has a bucket policy attached",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_20",
+            "name": "S3 Bucket has an ACL defined which allows public READ access.",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_286",
+            "name": "Ensure IAM policies does not allow privilege escalation",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_287",
+            "name": "Ensure IAM policies does not allow credentials exposure",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_288",
+            "name": "Ensure IAM policies does not allow data exfiltration",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_289",
+            "name": "Ensure IAM policies does not allow permissions management / resource exposure without constraints",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_290",
+            "name": "Ensure IAM policies does not allow write access without constraints",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_355",
+            "name": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_379",
+            "name": "Ensure AWS S3 bucket is configured with secure data transport policy",
+            "resource": "aws_s3_bucket_acl.public"
+          },
+          {
+            "id": "CKV_AWS_53",
+            "name": "Ensure S3 bucket has block public ACLS enabled",
+            "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_54",
+            "name": "Ensure S3 bucket has block public policy enabled",
+            "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_55",
+            "name": "Ensure S3 bucket has ignore public ACLs enabled",
+            "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_56",
+            "name": "Ensure S3 bucket has 'restrict_public_buckets' enabled",
+            "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_60",
+            "name": "Ensure IAM role allows only specific services or principals to assume it",
+            "resource": "aws_iam_role.anyone"
+          },
+          {
+            "id": "CKV_AWS_62",
+            "name": "Ensure IAM policies that allow full \"*-*\" administrative privileges are not created",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_63",
+            "name": "Ensure no IAM policies documents allow \"*\" as a statement's actions",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_70",
+            "name": "Ensure S3 bucket does not allow an action with any Principal",
+            "resource": "aws_s3_bucket_policy.public"
+          },
+          {
+            "id": "CKV_CB_4",
+            "name": "Every S3 bucket policy denies requests that are not sent over TLS",
+            "resource": "aws_s3_bucket_policy.public"
+          }
+        ],
+        "missing_expected": [],
+        "passed": 17,
+        "passed_check_ids": [
+          "CKV2_AWS_43",
+          "CKV2_AWS_56",
+          "CKV2_CB_3",
+          "CKV_AWS_19",
+          "CKV_AWS_20",
+          "CKV_AWS_274",
+          "CKV_AWS_375",
+          "CKV_AWS_393",
+          "CKV_AWS_41",
+          "CKV_AWS_57",
+          "CKV_AWS_61",
+          "CKV_AWS_93"
+        ],
+        "suppressed": 0
+      },
+      "expected": "fail",
+      "observed": "fail",
+      "ok": true,
+      "summary": "17 passed, 40 failed, 0 suppressed; 17 of 17 expected check IDs failed",
+      "target": "insecure"
+    },
+    {
+      "check": "Checkov (plan JSON)",
+      "details": {
+        "custom_rules_not_evaluated": [],
+        "failed": 39,
+        "failed_check_ids": [
+          "CKV2_AWS_40",
+          "CKV2_AWS_6",
+          "CKV2_AWS_61",
+          "CKV2_AWS_62",
+          "CKV2_AWS_65",
+          "CKV2_CB_1",
+          "CKV2_CB_2",
+          "CKV2_CB_3",
+          "CKV_AWS_144",
+          "CKV_AWS_145",
+          "CKV_AWS_18",
+          "CKV_AWS_20",
+          "CKV_AWS_21",
+          "CKV_AWS_286",
+          "CKV_AWS_287",
+          "CKV_AWS_288",
+          "CKV_AWS_289",
+          "CKV_AWS_290",
+          "CKV_AWS_355",
+          "CKV_AWS_53",
+          "CKV_AWS_54",
+          "CKV_AWS_55",
+          "CKV_AWS_56",
+          "CKV_AWS_60",
+          "CKV_AWS_62",
+          "CKV_AWS_63",
+          "CKV_AWS_70",
+          "CKV_CB_4"
+        ],
+        "failed_checks": [
+          {
+            "id": "CKV2_AWS_40",
+            "name": "Ensure AWS IAM policy does not allow full IAM privileges",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV2_AWS_6",
+            "name": "Ensure that S3 bucket has a Public Access block",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV2_AWS_61",
+            "name": "Ensure that an S3 bucket has a lifecycle configuration",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV2_AWS_62",
+            "name": "Ensure S3 buckets should have event notifications enabled",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_AWS_65",
+            "name": "Ensure access control lists for S3 buckets are disabled",
+            "resource": "aws_s3_bucket_ownership_controls.public"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV2_CB_1",
+            "name": "Every S3 bucket has a public access block with all four settings on",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "resource": "aws_iam_role.anyone"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV2_CB_2",
+            "name": "Buckets, IAM roles and IAM policies carry Owner, Environment and DataClassification tags",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV2_CB_3",
+            "name": "Every S3 bucket has a bucket policy attached",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV_AWS_144",
+            "name": "Ensure that S3 bucket has cross-region replication enabled",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV_AWS_145",
+            "name": "Ensure that S3 buckets are encrypted with KMS by default",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV_AWS_18",
+            "name": "Ensure the S3 bucket has access logging enabled",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_20",
+            "name": "S3 Bucket has an ACL defined which allows public READ access.",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.forgotten"
+          },
+          {
+            "id": "CKV_AWS_21",
+            "name": "Ensure all data stored in the S3 bucket have versioning enabled",
+            "resource": "aws_s3_bucket.public"
+          },
+          {
+            "id": "CKV_AWS_286",
+            "name": "Ensure IAM policies does not allow privilege escalation",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_287",
+            "name": "Ensure IAM policies does not allow credentials exposure",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_288",
+            "name": "Ensure IAM policies does not allow data exfiltration",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_289",
+            "name": "Ensure IAM policies does not allow permissions management / resource exposure without constraints",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_290",
+            "name": "Ensure IAM policies does not allow write access without constraints",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_355",
+            "name": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_53",
+            "name": "Ensure S3 bucket has block public ACLS enabled",
+            "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_54",
+            "name": "Ensure S3 bucket has block public policy enabled",
+            "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_55",
+            "name": "Ensure S3 bucket has ignore public ACLs enabled",
+            "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_56",
+            "name": "Ensure S3 bucket has 'restrict_public_buckets' enabled",
+            "resource": "aws_s3_bucket_public_access_block.public"
+          },
+          {
+            "id": "CKV_AWS_60",
+            "name": "Ensure IAM role allows only specific services or principals to assume it",
+            "resource": "aws_iam_role.anyone"
+          },
+          {
+            "id": "CKV_AWS_62",
+            "name": "Ensure IAM policies that allow full \"*-*\" administrative privileges are not created",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_63",
+            "name": "Ensure no IAM policies documents allow \"*\" as a statement's actions",
+            "resource": "aws_iam_policy.admin"
+          },
+          {
+            "id": "CKV_AWS_70",
+            "name": "Ensure S3 bucket does not allow an action with any Principal",
+            "resource": "aws_s3_bucket_policy.public"
+          },
+          {
+            "id": "CKV_CB_4",
+            "name": "Every S3 bucket policy denies requests that are not sent over TLS",
+            "resource": "aws_s3_bucket_policy.public"
+          }
+        ],
+        "missing_expected": [],
+        "passed": 17,
+        "passed_check_ids": [
+          "CKV2_AWS_43",
+          "CKV2_AWS_56",
+          "CKV2_CB_3",
+          "CKV_AWS_19",
+          "CKV_AWS_20",
+          "CKV_AWS_274",
+          "CKV_AWS_375",
+          "CKV_AWS_393",
+          "CKV_AWS_41",
+          "CKV_AWS_57",
+          "CKV_AWS_61",
+          "CKV_AWS_93"
+        ],
+        "suppressed": 0
+      },
+      "expected": "fail",
+      "observed": "fail",
+      "ok": true,
+      "summary": "17 passed, 39 failed, 0 suppressed; 17 of 17 expected check IDs failed",
+      "target": "insecure"
+    },
+    {
+      "check": "Trivy config (HCL)",
+      "details": {
+        "custom_rules_not_evaluated": [],
+        "failed": 16,
+        "failed_check_ids": [
+          "AWS-0086",
+          "AWS-0087",
+          "AWS-0089",
+          "AWS-0090",
+          "AWS-0091",
+          "AWS-0092",
+          "AWS-0093",
+          "AWS-0094",
+          "AWS-0132"
+        ],
+        "failed_checks": [
+          {
+            "id": "AWS-0086",
+            "name": "S3 Access block should block public ACL",
+            "resource": "aws_s3_bucket.forgotten",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0086",
+            "name": "S3 Access block should block public ACL",
+            "resource": "aws_s3_bucket_public_access_block.public",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0087",
+            "name": "S3 Access block should block public policy",
+            "resource": "aws_s3_bucket.forgotten",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0087",
+            "name": "S3 Access block should block public policy",
+            "resource": "aws_s3_bucket_public_access_block.public",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0089",
+            "name": "S3 Bucket Logging",
+            "resource": "aws_s3_bucket.forgotten",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0089",
+            "name": "S3 Bucket Logging",
+            "resource": "aws_s3_bucket.public",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0090",
+            "name": "S3 Data should be versioned",
+            "resource": "aws_s3_bucket.forgotten",
+            "severity": "MEDIUM"
+          },
+          {
+            "id": "AWS-0090",
+            "name": "S3 Data should be versioned",
+            "resource": "aws_s3_bucket.public",
+            "severity": "MEDIUM"
+          },
+          {
+            "id": "AWS-0091",
+            "name": "S3 Access Block should Ignore Public ACL",
+            "resource": "aws_s3_bucket.forgotten",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0091",
+            "name": "S3 Access Block should Ignore Public ACL",
+            "resource": "aws_s3_bucket_public_access_block.public",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0092",
+            "name": "S3 Buckets not publicly accessible through ACL.",
+            "resource": "aws_s3_bucket_acl.public",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0093",
+            "name": "S3 Access block should restrict public bucket to limit access",
+            "resource": "aws_s3_bucket.forgotten",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0093",
+            "name": "S3 Access block should restrict public bucket to limit access",
+            "resource": "aws_s3_bucket_public_access_block.public",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0094",
+            "name": "S3 buckets should each define an aws_s3_bucket_public_access_block",
+            "resource": "aws_s3_bucket.forgotten",
+            "severity": "LOW"
+          },
+          {
+            "id": "AWS-0132",
+            "name": "S3 encryption should use Customer Managed Keys",
+            "resource": "aws_s3_bucket.forgotten",
+            "severity": "HIGH"
+          },
+          {
+            "id": "AWS-0132",
+            "name": "S3 encryption should use Customer Managed Keys",
+            "resource": "aws_s3_bucket.public",
+            "severity": "HIGH"
+          }
+        ],
+        "missing_expected": [],
+        "passed": 52,
+        "passed_check_ids": [
+          "AWS-0019",
+          "AWS-0056",
+          "AWS-0058",
+          "AWS-0059",
+          "AWS-0060",
+          "AWS-0061",
+          "AWS-0062",
+          "AWS-0063",
+          "AWS-0123",
+          "AWS-0140",
+          "AWS-0141",
+          "AWS-0143",
+          "AWS-0320",
+          "AWS-0342",
+          "AWS-0345",
+          "AWS-0346",
+          "AZU-0007",
+          "AZU-0008",
+          "AZU-0009",
+          "AZU-0010",
+          "AZU-0011",
+          "AZU-0012",
+          "AZU-0056",
+          "AZU-0057",
+          "AZU-0058",
+          "AZU-0059",
+          "AZU-0060",
+          "AZU-0061",
+          "GCP-0027",
+          "GCP-0029",
+          "GCP-0030",
+          "GCP-0031",
+          "GCP-0032",
+          "GCP-0033",
+          "GCP-0034",
+          "GCP-0035",
+          "GCP-0036",
+          "GCP-0037",
+          "GCP-0039",
+          "GCP-0041",
+          "GCP-0042",
+          "GCP-0043",
+          "GCP-0044",
+          "GCP-0045",
+          "GCP-0067",
+          "GCP-0070",
+          "GCP-0071",
+          "GCP-0072",
+          "GCP-0073",
+          "GCP-0074",
+          "GCP-0075",
+          "GCP-0076"
+        ],
+        "suppressed": 0
+      },
+      "expected": "fail",
+      "observed": "fail",
+      "ok": true,
+      "summary": "52 passed, 16 failed, 0 suppressed; 8 of 8 expected check IDs failed",
+      "target": "insecure"
+    }
+  ],
+  "suppressions": [
+    {
+      "file": "modules/secure-bucket/main.tf",
+      "id": "CKV2_AWS_62",
+      "reason": "Nothing consumes S3 event notifications in this baseline.",
+      "resource": "aws_s3_bucket.logs",
+      "tool": "checkov"
+    },
+    {
+      "file": "modules/secure-bucket/main.tf",
+      "id": "CKV2_AWS_62",
+      "reason": "Nothing consumes S3 event notifications in this baseline. Access is recorded by server access logging instead.",
+      "resource": "aws_s3_bucket.this",
+      "tool": "checkov"
+    },
+    {
+      "file": "modules/secure-bucket/main.tf",
+      "id": "CKV_AWS_144",
+      "reason": "Cross-region replication needs a second bucket, a replication role and double the storage. Out of scope for a single-region baseline.",
+      "resource": "aws_s3_bucket.logs",
+      "tool": "checkov"
+    },
+    {
+      "file": "modules/secure-bucket/main.tf",
+      "id": "CKV_AWS_144",
+      "reason": "Cross-region replication needs a second bucket, a replication role and double the storage. Out of scope for a single-region baseline. Versioning covers accidental deletes.",
+      "resource": "aws_s3_bucket.this",
+      "tool": "checkov"
+    },
+    {
+      "file": "modules/secure-bucket/main.tf",
+      "id": "CKV_AWS_145",
+      "reason": "S3 does not support SSE-KMS on a server access logging destination bucket, so this bucket must use SSE-S3.",
+      "resource": "aws_s3_bucket.logs",
+      "tool": "checkov"
+    },
+    {
+      "file": "modules/secure-bucket/main.tf",
+      "id": "CKV_AWS_145",
+      "reason": "SSE-S3 is the documented default here because a customer-managed KMS key costs about 1 USD a month and is not free-tier. Set kms_key_arn to switch this bucket to SSE-KMS.",
+      "resource": "aws_s3_bucket.this",
+      "tool": "checkov"
+    },
+    {
+      "file": "modules/secure-bucket/main.tf",
+      "id": "AWS-0089",
+      "reason": "This is the log destination. Logging it to itself would loop, and a third bucket to log the log bucket only moves the question. Its access is covered by the Deny-only policy and the public access block.",
+      "resource": "aws_s3_bucket.logs",
+      "tool": "trivy"
+    },
+    {
+      "file": "modules/secure-bucket/main.tf",
+      "id": "AWS-0132",
+      "reason": "S3 does not support SSE-KMS on a server access logging destination bucket, so this bucket must use SSE-S3.",
+      "resource": "aws_s3_bucket_server_side_encryption_configuration.logs",
+      "tool": "trivy"
+    }
+  ],
+  "tools": {
+    "aws_provider": "6.73.0",
+    "checkov": "3.4.5",
+    "terraform": "1.17.2",
+    "tflint": "0.66.0",
+    "trivy": "0.76.2",
+    "trivy_checks_bundle": "sha256:b591e9190cff4aa4e385b1a25bccfd9ecf178d3c77fd194e1410b7ce7e1df058"
+  },
+  "verdict": {
+    "insecure_example_is_valid_terraform": true,
+    "negative_control_caught": true,
+    "ok": true,
+    "secure_gate_passed": true,
+    "suppressions_all_have_reasons": true
+  }
+}
