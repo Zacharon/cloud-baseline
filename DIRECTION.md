@@ -237,6 +237,19 @@ price. They were read from the linked AWS pages on 2026-11-16 and are marked wit
 date. Retention defaults (90 and 365 days) are the variable defaults in
 `modules/secure-bucket/variables.tf`.
 
+Fresh-clone check, run once on the build machine (Windows) after the last code change:
+the repository was cloned into an empty temporary folder, a new Python 3.11 virtual
+environment was created, `requirements.txt` was installed with hash checking, and then
+
+```sh
+python demo.py        # exit code 0, RESULT: OK
+git status --short    # empty: the regenerated reports and README block matched the commit byte for byte
+python -m pytest      # 165 passed, with the gate run again from scratch by the test session
+```
+
+The Terraform provider came from a shared plugin cache, not a second download. The
+temporary clone was deleted afterwards.
+
 Not verified, stated here so it is not mistaken for verified:
 
 - Nothing was applied to AWS. No IAM policy was evaluated by AWS.
@@ -245,6 +258,9 @@ Not verified, stated here so it is not mistaken for verified:
 - Nothing was run on Linux or macOS. The lock file hashes for those platforms came
   from `terraform providers lock`, not from an init on those systems.
 - OpenTofu was not tested.
+- The fresh-clone check installed the dependencies with `uv pip install
+  --require-hashes`. The `python -m venv` and `pip install --require-hashes` commands
+  shown in the README and used by CI read the same file but were not themselves run.
 
 ## 6. Out of scope
 
