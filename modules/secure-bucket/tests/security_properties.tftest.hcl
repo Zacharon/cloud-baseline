@@ -461,12 +461,13 @@ run "admin_lock_denies_everyone_but_the_named_roles" {
     admin_role_arns = ["arn:aws:iam::111122223333:role/platform-admin", "arn:aws:iam::111122223333:role/terraform-deploy"]
   }
 
-  # Data bucket: configuration changes on the bucket.
+  # Data bucket: configuration changes on the bucket. The expected list is the named
+  # source, admin_lock_actions.json, not a count.
   assert {
     condition = anytrue([
       for s in jsondecode(aws_s3_bucket_policy.this.policy).Statement :
       s.Effect == "Deny" && s.Principal == "*"
-      && toset(s.Action) == toset(["s3:DeleteBucket", "s3:DeleteBucketPolicy", "s3:PutBucketAcl", "s3:PutBucketLogging", "s3:PutBucketOwnershipControls", "s3:PutBucketPolicy", "s3:PutBucketPublicAccessBlock", "s3:PutBucketVersioning", "s3:PutEncryptionConfiguration", "s3:PutLifecycleConfiguration"])
+      && toset(s.Action) == toset([for e in jsondecode(file("admin_lock_actions.json")).denied : e.action])
       && s.Resource == ["arn:aws:s3:::cb-test-data"]
       && s.Condition == { ArnNotLike = { "aws:PrincipalArn" = ["arn:aws:iam::111122223333:role/platform-admin", "arn:aws:iam::111122223333:role/terraform-deploy"] } }
     ])
@@ -488,11 +489,23 @@ run "admin_lock_denies_everyone_but_the_named_roles" {
   assert {
     condition = anytrue([
       for s in jsondecode(aws_s3_bucket_policy.logs.policy).Statement :
-      s.Effect == "Deny" && s.Principal == "*" && contains(s.Action, "s3:PutBucketPolicy") && contains(s.Action, "s3:DeleteBucket") && length(s.Action) == 10
+      s.Effect == "Deny" && s.Principal == "*"
+      && toset(s.Action) == toset([for e in jsondecode(file("admin_lock_actions.json")).denied : e.action])
       && s.Resource == ["arn:aws:s3:::cb-test-data-access-logs"]
       && can(s.Condition.ArnNotLike["aws:PrincipalArn"])
     ])
     error_message = "The log bucket must deny every security-configuration action to principals outside admin_role_arns."
+  }
+
+  # Log bucket: the actions AWS documents as breaking log delivery are named here
+  # explicitly, so removing one from the JSON file fails this run as well.
+  assert {
+    condition = anytrue([
+      for s in jsondecode(aws_s3_bucket_policy.logs.policy).Statement :
+      s.Effect == "Deny" && can(s.Condition.ArnNotLike["aws:PrincipalArn"])
+      && alltrue([for a in ["s3:PutBucketRequestPayment", "s3:PutBucketObjectLockConfiguration", "s3:PutEncryptionConfiguration", "s3:PutBucketLogging", "s3:PutBucketPolicy"] : contains(s.Action, a)])
+    ])
+    error_message = "The log bucket lock must deny Requester Pays, Object Lock, encryption, logging and policy changes: each would stop or redirect log delivery."
   }
 
   # Log bucket: deleting logs at all.

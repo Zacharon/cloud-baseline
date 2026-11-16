@@ -1,0 +1,42 @@
+{
+  "about": "The bucket-level actions the optional admin lock (admin_role_arns) denies to everyone but the named roles, and the ones it deliberately leaves alone. main.tf reads the denied list from this file, and the tests check the policy against it.",
+  "source": "AWS Service Authorization Reference for Amazon S3, machine-readable form, https://servicereference.us-east-1.amazonaws.com/v1/s3/s3.json, read 2026-11-16. Every action whose resource type is a bucket and which is not a read (Get*, List*) is classified below. Logging requirements: Amazon S3 User Guide, 'Enabling Amazon S3 server access logging', read the same day.",
+  "denied": [
+    {"action": "s3:DeleteBucket", "why": "Deletes the bucket itself."},
+    {"action": "s3:DeleteBucketPolicy", "why": "Removes the TLS-only policy and this lock with it."},
+    {"action": "s3:PutBucketAcl", "why": "ACLs are disabled by ownership controls; an ACL change is never needed."},
+    {"action": "s3:PutBucketLogging", "why": "Turns off or redirects server access logging."},
+    {"action": "s3:PutBucketOwnershipControls", "why": "Re-enables ACLs, which the public access block then has to hold back on its own."},
+    {"action": "s3:PutBucketPolicy", "why": "Replaces the TLS-only policy and this lock."},
+    {"action": "s3:PutBucketPublicAccessBlock", "why": "Turns public access blocking off."},
+    {"action": "s3:PutBucketVersioning", "why": "Suspends versioning, so overwrites and deletes stop being recoverable."},
+    {"action": "s3:PutEncryptionConfiguration", "why": "Changes default encryption. On the log bucket, SSE-KMS stops log delivery (S3 logging guide: the destination must use SSE-S3)."},
+    {"action": "s3:PutLifecycleConfiguration", "why": "Can expire current data or logs early, or keep old versions forever."},
+    {"action": "s3:PutBucketRequestPayment", "why": "Requester Pays on the log bucket stops log delivery (S3 logging guide: the destination must not have Requester Pays enabled)."},
+    {"action": "s3:PutBucketObjectLockConfiguration", "why": "Object Lock on the log bucket stops log delivery (S3 logging guide: a bucket with Object Lock enabled can't be a log destination). Both buckets are versioned, so Object Lock can be turned on."},
+    {"action": "s3:PutReplicationConfiguration", "why": "Copies every object to another bucket, outside this bucket's policy and logging."},
+    {"action": "s3:PutInventoryConfiguration", "why": "Delivers a listing of every object key and its metadata to another bucket."},
+    {"action": "s3:PutBucketNotification", "why": "Sends object keys and event details to a queue, topic or function outside these controls."},
+    {"action": "s3:CreateBucketMetadataTableConfiguration", "why": "Exports object metadata into a table outside this bucket's policy."},
+    {"action": "s3:UpdateBucketMetadataInventoryTableConfiguration", "why": "Changes that metadata export."},
+    {"action": "s3:UpdateBucketMetadataJournalTableConfiguration", "why": "Changes that metadata export."},
+    {"action": "s3:UpdateBucketMetadataAnnotationTableConfiguration", "why": "Changes that metadata export."},
+    {"action": "s3:PutBucketTagging", "why": "Changes the Owner, Environment and DataClassification tags, which are a control here and can drive tag-based access."},
+    {"action": "s3:TagResource", "why": "Same effect as PutBucketTagging, through the resource tagging API."},
+    {"action": "s3:UntagResource", "why": "Removes required tags."},
+    {"action": "s3:PutBucketAbac", "why": "Turns attribute-based access control on or off, which changes how tags affect authorization."}
+  ],
+  "not_denied": [
+    {"action": "s3:CreateBucket", "why": "The bucket already exists; this cannot change it."},
+    {"action": "s3:DeleteBucketMetadataTableConfiguration", "why": "Stops a metadata export. Removing an export reduces exposure."},
+    {"action": "s3:PauseReplication", "why": "Only pauses replication, which the lock already prevents from being configured."},
+    {"action": "s3:PutBucketWebsite", "why": "Website hosting still cannot serve anything publicly while the public access block is on, and that is locked."},
+    {"action": "s3:DeleteBucketWebsite", "why": "Removing website hosting reduces exposure."},
+    {"action": "s3:PutBucketCORS", "why": "CORS rules let browsers make cross-origin requests; they grant no access."},
+    {"action": "s3:PutAccelerateConfiguration", "why": "Transfer acceleration changes the network path, not who can access the bucket."},
+    {"action": "s3:PutAnalyticsConfiguration", "why": "Storage class analysis exports aggregate usage figures, not object keys or data."},
+    {"action": "s3:PutMetricsConfiguration", "why": "Request metrics go to CloudWatch in the same account and contain no object data."},
+    {"action": "s3:PutIntelligentTieringConfiguration", "why": "Changes storage tiering and cost, not access."},
+    {"action": "s3:AllowVendedLogDeliveryForResource", "why": "Lets AWS services deliver logs; it grants no access to the data."}
+  ]
+}

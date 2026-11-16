@@ -28,17 +28,36 @@ locals {
   # (IAM condition key and operator documentation, checked 2026-11-16).
   admin_lock = length(var.admin_role_arns) > 0
 
+  # The source of record is admin_lock_actions.json, which classifies every non-read
+  # bucket action in AWS's S3 service reference and gives the reason for each. This
+  # literal copy exists because Checkov's HCL evaluator cannot read file(): reading the
+  # JSON here made both bucket policies unreadable to the HCL scan. The terraform test
+  # compares the planned policy with the JSON, and tests/test_admin_lock_actions.py
+  # requires this list to equal the JSON's "denied" list exactly.
   bucket_config_actions = [
+    "s3:CreateBucketMetadataTableConfiguration",
     "s3:DeleteBucket",
     "s3:DeleteBucketPolicy",
+    "s3:PutBucketAbac",
     "s3:PutBucketAcl",
     "s3:PutBucketLogging",
+    "s3:PutBucketNotification",
+    "s3:PutBucketObjectLockConfiguration",
     "s3:PutBucketOwnershipControls",
     "s3:PutBucketPolicy",
     "s3:PutBucketPublicAccessBlock",
+    "s3:PutBucketRequestPayment",
+    "s3:PutBucketTagging",
     "s3:PutBucketVersioning",
     "s3:PutEncryptionConfiguration",
+    "s3:PutInventoryConfiguration",
     "s3:PutLifecycleConfiguration",
+    "s3:PutReplicationConfiguration",
+    "s3:TagResource",
+    "s3:UntagResource",
+    "s3:UpdateBucketMetadataAnnotationTableConfiguration",
+    "s3:UpdateBucketMetadataInventoryTableConfiguration",
+    "s3:UpdateBucketMetadataJournalTableConfiguration",
   ]
 
   not_an_admin = { ArnNotLike = { "aws:PrincipalArn" = var.admin_role_arns } }

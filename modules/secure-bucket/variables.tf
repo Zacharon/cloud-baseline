@@ -92,12 +92,14 @@ variable "reader_permissions_boundary_arn" {
 
 variable "admin_role_arns" {
   description = <<-EOT
-    Optional IAM role ARNs that alone may change either bucket's security configuration
-    (policy, public access block, versioning, logging, encryption, lifecycle, ownership,
-    ACL, deletion) or permanently delete object versions and access logs. Empty (the
-    default) adds nothing. LOCKOUT WARNING: once set, every other identity is denied
-    those actions, including the one running Terraform unless it is listed. A wrong
-    list can leave only the account root user able to delete the bucket policy.
+    Optional IAM role ARNs that alone may change either bucket's configuration (the
+    actions listed, with reasons, in admin_lock_actions.json: policy, public access
+    block, versioning, logging, encryption, lifecycle, ownership, ACL, Requester Pays,
+    Object Lock, replication, inventory, notifications, metadata export, tags, deletion)
+    or permanently delete object versions and access logs. Empty (the default) adds
+    nothing. LOCKOUT WARNING: once set, every other identity is denied those actions,
+    including the one running Terraform unless it is listed. A wrong list can leave only
+    the account root user able to delete the bucket policy.
   EOT
   type        = list(string)
   default     = []

@@ -96,6 +96,13 @@ MUTATIONS = [
         id="reader-gets-wildcard-action",
     ),
     pytest.param(
+        "admin_lock_actions.json",
+        '    {"action": "s3:PutBucketRequestPayment", "why": "Requester Pays on the log bucket stops log delivery (S3 logging guide: the destination must not have Requester Pays enabled)."},\n',
+        "",
+        "admin_lock_denies_everyone_but_the_named_roles",
+        id="admin-lock-drops-requester-pays",
+    ),
+    pytest.param(
         "variables.tf",
         'can(regex("^arn:aws[a-z-]*:iam::[0-9]{12}:(role|user)/[A-Za-z0-9+=,.@_/-]+$", arn))',
         "true",
