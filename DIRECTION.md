@@ -378,18 +378,20 @@ price. They were read from the linked AWS pages on 2026-11-16 and are marked wit
 date. Retention defaults (90 and 365 days) are the variable defaults in
 `modules/secure-bucket/variables.tf`.
 
-Fresh-clone check, run once on the build machine (Windows) after the last code change:
-the repository was cloned into an empty temporary folder, a new Python 3.11 virtual
-environment was created, `requirements.txt` was installed with hash checking, and then
+Fresh-clone check, run on the build machine (Windows) after the last code change of
+each round: the repository was cloned into an empty temporary folder, a new Python 3.11
+virtual environment was created, `requirements.txt` was installed with hash checking,
+and then
 
 ```sh
 python demo.py        # exit code 0, RESULT: OK
 git status --short    # empty: the regenerated reports and README block matched the commit byte for byte
-python -m pytest      # 165 passed, with the gate run again from scratch by the test session
+python -m pytest      # round 1 (3c83844): 165 passed. Round 2 (366d94f): 252 passed. Gate run from scratch both times
 ```
 
 The Terraform provider came from a shared plugin cache, not a second download. The
-temporary clone was deleted afterwards.
+temporary clone was deleted afterwards. The commit after `366d94f` changes only this
+file.
 
 Not verified, stated here so it is not mistaken for verified:
 
@@ -402,6 +404,11 @@ Not verified, stated here so it is not mistaken for verified:
 - The fresh-clone check installed the dependencies with `uv pip install
   --require-hashes`. The `python -m venv` and `pip install --require-hashes` commands
   shown in the README and used by CI read the same file but were not themselves run.
+- Round 2's five commits were each preceded by that layer's tests, run against the
+  final working tree. The intermediate commits were not checked out and tested on
+  their own; the full suite and the fresh clone ran on the last one.
+- The branch ruleset, the environment settings and the deploy workflow in
+  `docs/deploy-with-oidc.md` have never been applied or run on GitHub.
 
 ## 6. Out of scope
 
