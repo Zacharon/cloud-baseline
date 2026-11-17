@@ -450,11 +450,11 @@ and then
 ```sh
 python demo.py        # exit code 0, RESULT: OK
 git status --short    # empty: the regenerated reports and README block matched the commit byte for byte
-python -m pytest      # round 1 (3c83844): 165 passed. Round 2 (366d94f): 252 passed. Gate run from scratch both times
+python -m pytest      # round 1 (3c83844): 165. Round 2 (366d94f): 252. Round 3 (f00de87): 280. Gate run from scratch each time
 ```
 
 The Terraform provider came from a shared plugin cache, not a second download. The
-temporary clone was deleted afterwards. The commit after `366d94f` changes only this
+temporary clone was deleted afterwards. The commits after `366d94f` and after `f00de87` change only this
 file.
 
 Not verified, stated here so it is not mistaken for verified:
