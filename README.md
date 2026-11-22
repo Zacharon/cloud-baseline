@@ -139,18 +139,18 @@ plan scan only (see "The custom rules").
 |---|---|---|---|
 | Public access is blocked, all four settings | `aws_s3_bucket_public_access_block.this`, `.logs` | `public_access_is_fully_blocked` | `CKV2_CB_1` *custom*, `CKV_AWS_53`, `CKV_AWS_54`, `CKV_AWS_55`, `CKV_AWS_56`, `CKV2_AWS_6`, Trivy `AWS-0086`, `AWS-0087`, `AWS-0091`, `AWS-0093`, `AWS-0094` |
 | ACLs are disabled | `aws_s3_bucket_ownership_controls.this`, `.logs` | `acls_are_disabled` | `CKV2_AWS_65`, `CKV_AWS_20`, Trivy `AWS-0092` |
-| Requests without TLS are denied, on the whole bucket and every object | `aws_s3_bucket_policy.this`, `.logs` | `non_tls_requests_are_denied` | `CKV2_CB_3` *custom*, `CKV_CB_4` *custom* |
-| The log bucket's transport denies cannot block S3 log delivery, and exempt nothing else | `local.log_deny_insecure_transport`, `local.log_deny_outdated_tls` | `log_bucket_denies_exempt_only_aws_service_principals` | `CKV_CB_4` *custom* |
-| The data bucket policy grants nothing | `local.deny_insecure_transport`, `local.deny_outdated_tls` in `main.tf` | `data_bucket_policy_grants_nothing` | `CKV_AWS_70` |
+| Requests over plain HTTP, or with TLS older than 1.2, are denied, on the whole bucket and every object | `aws_s3_bucket_policy.this`, `.logs` | `non_tls_requests_are_denied` | `CKV2_CB_3` *custom*, `CKV_CB_4` *custom* (the plain-HTTP deny; no scanner checks the TLS 1.2 deny, the terraform test does) |
+| The log bucket's transport denies cannot block S3 log delivery. They exempt every AWS service principal, not only log delivery; the policy's only Allow is for log delivery | `local.log_deny_insecure_transport`, `local.log_deny_outdated_tls` | `log_bucket_denies_exempt_only_aws_service_principals` | `CKV_CB_4` *custom* |
+| The data bucket policy grants nothing | `local.deny_insecure_transport`, `local.deny_outdated_tls` in `main.tf` | `data_bucket_policy_grants_nothing` | `CKV_AWS_70` (only that no statement allows any principal; the deny-only property is asserted by the terraform test) |
 | Encryption at rest is declared | `aws_s3_bucket_server_side_encryption_configuration.this`, `.logs` | `encryption_defaults_to_sse_s3`, `kms_key_switches_data_bucket_to_sse_kms` | None enforces it. See "Known limits". |
 | With SSE-KMS, the reader may decrypt only through S3, only for this bucket | `local.reader_kms_statements` in `iam.tf` | `kms_decrypt_is_limited_to_this_bucket_through_s3` | None (SSE-KMS is not on in the scanned example) |
 | Versioning is on | `aws_s3_bucket_versioning.this`, `.logs` | `versioning_is_enabled` | `CKV_AWS_21`, Trivy `AWS-0090` |
 | Access logs go to a separate bucket whose policy's only Allow is S3 log delivery | `aws_s3_bucket_logging.this`, `local.allow_log_delivery` | `access_logs_go_to_the_separate_log_bucket` | `CKV_AWS_18` |
 | Logging is switched on only after the log bucket's policy exists | `depends_on` on `aws_s3_bucket_logging.this` | `bucket_policies_name_their_bucket_at_plan_time` (ordering itself: `tests/test_secure_gate.py`) | None |
 | Old versions and failed uploads are cleaned up | `aws_s3_bucket_lifecycle_configuration.this`, `.logs` | `lifecycle_rules_are_set` | `CKV2_AWS_61`, `CKV_AWS_300` |
-| The reader can list and read one bucket and nothing else | `aws_iam_policy.reader` | `reader_policy_is_least_privilege` | `CKV_AWS_62`, `CKV_AWS_63` |
+| The reader can list and read one bucket and nothing else (with SSE-KMS on, it may also decrypt with that one key, only through S3 for this bucket) | `aws_iam_policy.reader` | `reader_policy_is_least_privilege` | `CKV_AWS_62`, `CKV_AWS_63` |
 | Only named principals can become the reader, and other accounts need an external ID | `aws_iam_role.reader`, validations on `var.reader_principal_arns` | `reader_role_trusts_only_named_principals`, `rejects_wildcard_reader_principal`, `rejects_account_root_reader_principal`, `rejects_cross_account_reader_without_external_id`, `external_id_is_required_in_the_trust_policy_when_set` | `CKV_AWS_60` |
-| Optional: only named admin roles can change either bucket's settings (including Requester Pays and Object Lock, which would stop log delivery), delete versions or delete logs | `local.bucket_admin_statements`, `local.log_bucket_admin_statements`, actions from `admin_lock_actions.json` | `admin_lock_denies_everyone_but_the_named_roles`, `no_admin_lock_by_default`, `rejects_wildcard_admin_role` | None (off in the scanned example) |
+| Optional: only named admin roles can make the bucket changes listed in `admin_lock_actions.json` (including Requester Pays and Object Lock, which would stop log delivery), delete versions or delete logs. Changes the file leaves out on purpose, such as CORS and website settings, are outside the lock | `local.bucket_admin_statements`, `local.log_bucket_admin_statements`, actions from `admin_lock_actions.json` | `admin_lock_denies_everyone_but_the_named_roles`, `no_admin_lock_by_default`, `rejects_wildcard_admin_role` | None (off in the scanned example) |
 | Every resource is tagged with a non-blank owner, environment and data classification | validation on `var.tags`, `local.tags` | `required_tags_reach_every_taggable_resource`, `rejects_missing_required_tag`, `rejects_blank_required_tag` | `CKV2_CB_2` *custom* |
 | Bucket names avoid the prefixes and suffixes AWS reserves | validation on `var.bucket_name` | `rejects_reserved_prefix_xn`, `rejects_reserved_suffix_x_s3`, `rejects_reserved_suffix_an` | None |
 | A destroy cannot silently delete objects | `force_destroy = false` on both buckets | `buckets_cannot_be_force_destroyed` | None |
@@ -441,7 +441,8 @@ This has not been done. What it would take:
 **Expected cost.** With the default settings there is no fixed charge: S3 bills for
 what is stored and requested, IAM is free, and SSE-S3 has no key charge. The two
 buckets cost close to nothing while they are nearly empty, and grow with your data, its
-old versions (kept 90 days by default) and the access logs (kept 365 days by default).
+old versions (kept 90 days by default) and the access logs (kept 365 days by default, and a replaced or deleted log object
+another 30 days as a noncurrent version).
 `kms_key_arn` selects an existing key; it does not create one, so it does not by itself
 add a monthly key charge. If you create a key for this, the
 [KMS pricing page](https://aws.amazon.com/kms/pricing/) lists 1 USD per key per month,
@@ -468,8 +469,9 @@ What the offline checks leave unproven:
   preventing a first-apply failure.
 - **Who may read the data bucket.** The data bucket policy restricts transport, not
   identity. Any identity in the account that is granted broad S3 read in its own IAM
-  policy (for example `s3:GetObject` on `*`) can read this bucket; the reader role is
-  the intended path, not the only possible one. The admin lock's pattern (a Deny with
+  policy (for example `s3:GetObject` on `*`) can read this bucket; with SSE-KMS on, it
+  also needs `kms:Decrypt` on the key. The reader role is the intended path, not the
+  only possible one. The admin lock's pattern (a Deny with
   `ArnNotLike aws:PrincipalArn`) would extend to reads, limiting `s3:GetObject` to the
   reader and admin roles. That is not built here.
 - **Admin lock is off by default.** Without `admin_role_arns`, any identity in the

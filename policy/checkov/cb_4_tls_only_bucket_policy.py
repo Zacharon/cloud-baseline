@@ -6,14 +6,17 @@ deny:
 
   * Effect "Deny", and Principal "*" (or {"AWS": "*"}),
   * Action covers every S3 action ("s3:*" or "*"),
-  * Resource covers that bucket's ARN and all of its objects ("<bucket ARN>/*"), or
-    is "*". A prefix such as "<bucket ARN>/logs/*" or another bucket's ARN does not
+  * Resource covers that bucket's ARN and all of its objects ("<bucket ARN>/*"), both
+    in the same partition, or is "*". A prefix such as "<bucket ARN>/logs/*", another
+    bucket's ARN, or the bucket in one partition and its objects in another does not
     count,
   * Condition is Bool aws:SecureTransport = false, and nothing that narrows it.
     The one extra condition accepted is BoolIfExists aws:PrincipalIsAWSService =
     false, the documented way to keep a deny from blocking AWS service principals such
     as S3 log delivery. It must be BoolIfExists: a plain Bool on that key is false for
     anonymous requests, which would switch the deny off for them,
+    and a BoolIfExists block that is present must be exactly that one key (a null
+    block fails),
   * no NotPrincipal, NotAction or NotResource.
 
 Why write it: Checkov's built-in TLS check (CKV_AWS_379) only looks at buckets that
@@ -39,7 +42,7 @@ BUCKET_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
 
 # arn:<partition>:s3:::<bucket>[/<key pattern>]. The partition is "[^:]+" because an
 # HCL scan can leave it as an unresolved expression without colons.
-S3_ARN_RE = re.compile(r"^arn:[^:]+:s3:::([^/]+)(/.*)?$")
+S3_ARN_RE = re.compile(r"^arn:([^:]+):s3:::([^/]+)(/.*)?$")
 
 
 def unwrap(value: Any) -> Any:
@@ -93,20 +96,23 @@ def covers_whole_bucket(resources: list[Any], bucket: str) -> bool:
     names = [unwrap(r) for r in resources]
     if "*" in names:
         return True
-    has_bucket = False
-    has_all_objects = False
+    # Partitions in which the bucket, and all of its objects, are named. Both must be
+    # covered in the same partition: arn:aws:s3:::b with arn:aws-cn:s3:::b/* covers
+    # neither bucket whole.
+    bucket_in: set[str] = set()
+    objects_in: set[str] = set()
     for name in names:
         if not isinstance(name, str):
             continue
         match = S3_ARN_RE.match(name)
-        if not match or match.group(1) != bucket:
+        if not match or match.group(2) != bucket:
             continue
-        key = match.group(2)
+        partition, key = match.group(1), match.group(3)
         if key is None:
-            has_bucket = True
+            bucket_in.add(partition)
         elif key == "/*":
-            has_all_objects = True
-    return has_bucket and has_all_objects
+            objects_in.add(partition)
+    return bool(bucket_in & objects_in)
 
 
 def condition_is_exactly_tls(condition: Any) -> bool:
@@ -122,8 +128,10 @@ def condition_is_exactly_tls(condition: Any) -> bool:
     if not is_false(bool_block["aws:SecureTransport"]):
         return False
 
-    exemption = operators.pop("BoolIfExists", None)
-    if exemption is not None:
+    if "BoolIfExists" in operators:
+        # Present means it must be exactly the exemption. A null block is not
+        # "absent": it is a policy this rule cannot vouch for.
+        exemption = operators.pop("BoolIfExists")
         if not isinstance(exemption, dict) or set(exemption) != {"aws:PrincipalIsAWSService"}:
             return False
         if not is_false(exemption["aws:PrincipalIsAWSService"]):

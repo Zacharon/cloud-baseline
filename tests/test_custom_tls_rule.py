@@ -200,3 +200,17 @@ def test_reads_the_shape_checkov_passes_in_an_hcl_scan():
 
 def test_boolean_false_in_the_condition_counts():
     assert scan([tls_deny(Condition={"Bool": {"aws:SecureTransport": False}})]) == CheckResult.PASSED
+
+
+# --- Sprint review, 2026-11-21 ---------------------------------------------------------
+
+
+def test_fails_when_the_bucket_and_its_objects_are_named_in_different_partitions():
+    """A deny on arn:aws:...:::example and arn:aws-cn:...:::example/* covers neither bucket whole."""
+    mixed = ["arn:aws:s3:::example", "arn:aws-cn:s3:::example/*"]
+    assert scan([tls_deny(Resource=mixed)]) == CheckResult.FAILED
+
+
+def test_fails_when_the_service_principal_exemption_is_present_but_null():
+    condition = {"Bool": {"aws:SecureTransport": "false"}, "BoolIfExists": None}
+    assert scan([tls_deny(Condition=condition)]) == CheckResult.FAILED

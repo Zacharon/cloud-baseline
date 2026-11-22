@@ -81,6 +81,22 @@ MUTATIONS = [
         "non_tls_requests_are_denied",
         id="tls-deny-inverted",
     ),
+    # Sprint review, 2026-11-21: the TLS-version denies were checked for their
+    # version on one bucket and their count on the other, so each of these passed.
+    pytest.param(
+        "main.tf",
+        '    Resource  = [local.bucket_arn, "${local.bucket_arn}/*"]\n    Condition = { NumericLessThan = { "s3:TlsVersion" = "1.2" } }',
+        '    Resource  = ["${local.bucket_arn}/public/*"]\n    Condition = { NumericLessThan = { "s3:TlsVersion" = "1.2" } }',
+        "non_tls_requests_are_denied",
+        id="tls-version-deny-narrowed-to-one-prefix",
+    ),
+    pytest.param(
+        "main.tf",
+        '      NumericLessThan = { "s3:TlsVersion" = "1.2" }\n      BoolIfExists',
+        '      NumericLessThan = { "s3:TlsVersion" = "1.0" }\n      BoolIfExists',
+        "non_tls_requests_are_denied",
+        id="log-bucket-tls-minimum-lowered",
+    ),
     pytest.param(
         "main.tf",
         '    status = "Enabled"\n  }\n}',

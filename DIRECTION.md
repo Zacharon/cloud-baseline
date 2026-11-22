@@ -416,6 +416,31 @@ format with a branch example only (`...:ref:refs/heads/main`); the environment f
 was this repository's extrapolation. The page now says which is which, and that the
 format is not available on GitHub Enterprise Server. No code or result changed.
 
+An independent review by another AI vendor in the same pass found more, each
+checked here first:
+
+- **The TLS-version denies were checked loosely** (major). The data bucket's
+  `terraform test` assertion checked only Effect and the version, so a deny narrowed
+  to one prefix passed; the log bucket's version was not checked at all, so "1.0"
+  passed. Both now get the same full check as the plain-HTTP denies (everyone, every
+  S3 action, the bucket and all of its objects, version 1.2). Two new mutations in
+  `tests/test_layers_fail_when_broken.py`, `tls-version-deny-narrowed-to-one-prefix`
+  and `log-bucket-tls-minimum-lowered`, failed against the old assertions and pass
+  now. The control table now says that no scanner checks the TLS 1.2 deny.
+- **`CKV_CB_4` accepted two forms beyond its docstring** (minor). A bucket named in
+  one partition with its objects in another passed, and a null `BoolIfExists` block
+  counted as absent. Both now fail, with a unit test each; each test fails with the
+  exact old code put back. My first remove-once attempt for the null case used a
+  different substitute that did not reproduce the old behaviour, so it proved
+  nothing; the second used the old lines verbatim.
+- **Five README statements said more than the policies** (minor, wording).
+  `CKV_AWS_70` checks only that no statement allows any principal; the log bucket's
+  transport denies exempt every AWS service principal, not only log delivery; the
+  admin lock covers the actions in `admin_lock_actions.json`, and CORS and website
+  settings are left out on purpose; the reader may also decrypt with the key in
+  SSE-KMS mode; and a replaced or deleted log object is kept 30 more days as a
+  noncurrent version. Each row now says so.
+
 The first `python demo.py` of that pass failed one step: `terraform validate` on the
 insecure example reported "Failed to load plugin schemas" while the machine had about
 1.2 GB of memory free and several other jobs running. Every other step of that run

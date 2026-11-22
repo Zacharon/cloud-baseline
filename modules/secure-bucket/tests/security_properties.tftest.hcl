@@ -111,12 +111,32 @@ run "non_tls_requests_are_denied" {
     error_message = "The log bucket policy must deny every S3 action on the bucket and its objects when aws:SecureTransport is false."
   }
 
+  # The TLS-version denies get the same full check as the plain-HTTP denies: everyone,
+  # every S3 action, the bucket and all of its objects. Before the 2026-11-20 review
+  # this checked only Effect and the version, so a deny narrowed to one prefix passed,
+  # and the log bucket's version was not checked at all.
   assert {
     condition = anytrue([
       for s in jsondecode(aws_s3_bucket_policy.this.policy).Statement :
-      s.Effect == "Deny" && try(s.Condition.NumericLessThan["s3:TlsVersion"], "") == "1.2"
+      s.Effect == "Deny"
+      && s.Principal == "*"
+      && s.Action == "s3:*"
+      && try(s.Condition.NumericLessThan["s3:TlsVersion"], "") == "1.2"
+      && toset(s.Resource) == toset(["arn:aws:s3:::cb-test-data", "arn:aws:s3:::cb-test-data/*"])
     ])
-    error_message = "The data bucket policy must deny TLS versions below 1.2."
+    error_message = "The data bucket policy must deny every S3 action on the bucket and its objects for TLS versions below 1.2."
+  }
+
+  assert {
+    condition = anytrue([
+      for s in jsondecode(aws_s3_bucket_policy.logs.policy).Statement :
+      s.Effect == "Deny"
+      && s.Principal == "*"
+      && s.Action == "s3:*"
+      && try(s.Condition.NumericLessThan["s3:TlsVersion"], "") == "1.2"
+      && toset(s.Resource) == toset(["arn:aws:s3:::cb-test-data-access-logs", "arn:aws:s3:::cb-test-data-access-logs/*"])
+    ])
+    error_message = "The log bucket policy must deny every S3 action on the bucket and its objects for TLS versions below 1.2."
   }
 
   assert {
