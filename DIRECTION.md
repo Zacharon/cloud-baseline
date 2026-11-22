@@ -406,6 +406,23 @@ owner correction.
     loads every `.json` file there as a policy, read its own empty output file, and
     crashed. Output now goes elsewhere.
 
+### Review pass, 2026-11-20
+
+A review pass over all six portfolio repositories (claims against evidence, then a code
+review) found one wording fault here. `docs/deploy-with-oidc.md` presented
+`repo:octo-org@123456/octo-repo@456789:environment:Production` as an example from
+GitHub's OIDC reference. That page, read again on 2026-11-20, gives the ID-based
+format with a branch example only (`...:ref:refs/heads/main`); the environment form
+was this repository's extrapolation. The page now says which is which, and that the
+format is not available on GitHub Enterprise Server. No code or result changed.
+
+The first `python demo.py` of that pass failed one step: `terraform validate` on the
+insecure example reported "Failed to load plugin schemas" while the machine had about
+1.2 GB of memory free and several other jobs running. Every other step of that run
+matched the committed results. After the edit, with more memory free, `python demo.py`
+passed with the committed reports unchanged, `python -m pytest` (reusing that run, as
+CI does) gave 280 passed, and actionlint reported nothing.
+
 ## 5. Verification
 
 Every number in the README sits in the block between the `GENERATED RESULTS` markers,

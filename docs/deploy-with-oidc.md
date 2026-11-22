@@ -33,13 +33,18 @@ audience `sts.amazonaws.com`.
 ### 2. The deploy role's trust policy: match your real subject format
 
 The `sub` claim is what pins the role to this repository. **Match the format your
-repository actually uses.** GitHub's OIDC reference (checked 2026-11-16) says:
+repository actually uses.** GitHub's OIDC reference (checked 2026-11-16, and again
+2026-11-20) says:
 
 - Repositories created after 15 July 2026, and repositories that opted in, use an
-  immutable subject that includes the owner ID and repository ID, for example
-  `repo:octo-org@123456/octo-repo@456789:environment:Production`.
+  immutable subject that includes the owner ID and repository ID. Its example is a
+  branch subject, `repo:octo-org@123456/octo-repo@456789:ref:refs/heads/main`. The
+  page gives no environment example in this format;
+  `repo:octo-org@123456/octo-repo@456789:environment:Production` is that pattern
+  applied to an environment, written here, not quoted from GitHub.
 - Older repositories keep the name-only format, for example
   `repo:octo-org/octo-repo:environment:Production`, unless they opt in.
+- The immutable format is not available on GitHub Enterprise Server.
 
 A repository published from this one now would get the immutable format, so the example
 below uses it. Read your token's real `sub` (or the repository's OIDC settings) and use
