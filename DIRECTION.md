@@ -449,6 +449,10 @@ All four transport assertions now require their key to be the only one in its
 block; two more mutations, `tls-version-deny-narrowed-by-an-extra-key` and
 `plain-http-deny-narrowed-by-an-extra-key`, failed against the previous
 assertions. The README's TLS row now names the log bucket's exemption.
+A second review asked for the same two mutations on the log bucket, so that each
+of the four one-key assertions is guarded by a mutation of its own:
+`log-bucket-tls-version-deny-narrowed-by-an-extra-key` and
+`log-bucket-plain-http-deny-narrowed-by-an-extra-key`.
 
 The first `python demo.py` of that pass failed one step: `terraform validate` on the
 insecure example reported "Failed to load plugin schemas" while the machine had about

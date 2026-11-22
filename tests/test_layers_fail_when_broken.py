@@ -113,6 +113,22 @@ MUTATIONS = [
         "non_tls_requests_are_denied",
         id="plain-http-deny-narrowed-by-an-extra-key",
     ),
+    # Second repair review: the same two cases on the log bucket, so each of the four
+    # one-key assertions is guarded by a mutation of its own.
+    pytest.param(
+        "main.tf",
+        '      NumericLessThan = { "s3:TlsVersion" = "1.2" }\n      BoolIfExists',
+        '      NumericLessThan = { "s3:TlsVersion" = "1.2", "s3:signatureAge" = "600000" }\n      BoolIfExists',
+        "non_tls_requests_are_denied",
+        id="log-bucket-tls-version-deny-narrowed-by-an-extra-key",
+    ),
+    pytest.param(
+        "main.tf",
+        '      Bool         = { "aws:SecureTransport" = "false" }',
+        '      Bool         = { "aws:SecureTransport" = "false", "aws:ViaAWSService" = "false" }',
+        "non_tls_requests_are_denied",
+        id="log-bucket-plain-http-deny-narrowed-by-an-extra-key",
+    ),
     pytest.param(
         "main.tf",
         '    status = "Enabled"\n  }\n}',
