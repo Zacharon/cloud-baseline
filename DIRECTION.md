@@ -441,6 +441,15 @@ checked here first:
   SSE-KMS mode; and a replaced or deleted log object is kept 30 more days as a
   noncurrent version. Each row now says so.
 
+A review of those repairs by the same vendor found that the new assertions
+still checked only the one key they expected inside each condition block, so an
+extra key (for example `s3:signatureAge` next to `s3:TlsVersion`, or
+`aws:ViaAWSService` next to `aws:SecureTransport`) narrowed a deny and passed.
+All four transport assertions now require their key to be the only one in its
+block; two more mutations, `tls-version-deny-narrowed-by-an-extra-key` and
+`plain-http-deny-narrowed-by-an-extra-key`, failed against the previous
+assertions. The README's TLS row now names the log bucket's exemption.
+
 The first `python demo.py` of that pass failed one step: `terraform validate` on the
 insecure example reported "Failed to load plugin schemas" while the machine had about
 1.2 GB of memory free and several other jobs running. Every other step of that run

@@ -94,6 +94,7 @@ run "non_tls_requests_are_denied" {
       && s.Principal == "*"
       && s.Action == "s3:*"
       && try(s.Condition.Bool["aws:SecureTransport"], "") == "false"
+      && try(length(keys(s.Condition.Bool)), 0) == 1
       && toset(s.Resource) == toset(["arn:aws:s3:::cb-test-data", "arn:aws:s3:::cb-test-data/*"])
     ])
     error_message = "The data bucket policy must deny every S3 action on the bucket and its objects when aws:SecureTransport is false."
@@ -106,6 +107,7 @@ run "non_tls_requests_are_denied" {
       && s.Principal == "*"
       && s.Action == "s3:*"
       && try(s.Condition.Bool["aws:SecureTransport"], "") == "false"
+      && try(length(keys(s.Condition.Bool)), 0) == 1
       && toset(s.Resource) == toset(["arn:aws:s3:::cb-test-data-access-logs", "arn:aws:s3:::cb-test-data-access-logs/*"])
     ])
     error_message = "The log bucket policy must deny every S3 action on the bucket and its objects when aws:SecureTransport is false."
@@ -122,6 +124,7 @@ run "non_tls_requests_are_denied" {
       && s.Principal == "*"
       && s.Action == "s3:*"
       && try(s.Condition.NumericLessThan["s3:TlsVersion"], "") == "1.2"
+      && try(length(keys(s.Condition.NumericLessThan)), 0) == 1
       && toset(s.Resource) == toset(["arn:aws:s3:::cb-test-data", "arn:aws:s3:::cb-test-data/*"])
     ])
     error_message = "The data bucket policy must deny every S3 action on the bucket and its objects for TLS versions below 1.2."
@@ -134,6 +137,7 @@ run "non_tls_requests_are_denied" {
       && s.Principal == "*"
       && s.Action == "s3:*"
       && try(s.Condition.NumericLessThan["s3:TlsVersion"], "") == "1.2"
+      && try(length(keys(s.Condition.NumericLessThan)), 0) == 1
       && toset(s.Resource) == toset(["arn:aws:s3:::cb-test-data-access-logs", "arn:aws:s3:::cb-test-data-access-logs/*"])
     ])
     error_message = "The log bucket policy must deny every S3 action on the bucket and its objects for TLS versions below 1.2."

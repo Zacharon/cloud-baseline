@@ -97,6 +97,22 @@ MUTATIONS = [
         "non_tls_requests_are_denied",
         id="log-bucket-tls-minimum-lowered",
     ),
+    # Repair review, 2026-11-22: an extra key inside the condition block narrows when
+    # a deny applies, and the assertions checked only the one key they expected.
+    pytest.param(
+        "main.tf",
+        'Condition = { NumericLessThan = { "s3:TlsVersion" = "1.2" } }',
+        'Condition = { NumericLessThan = { "s3:TlsVersion" = "1.2", "s3:signatureAge" = "600000" } }',
+        "non_tls_requests_are_denied",
+        id="tls-version-deny-narrowed-by-an-extra-key",
+    ),
+    pytest.param(
+        "main.tf",
+        'Condition = { Bool = { "aws:SecureTransport" = "false" } }',
+        'Condition = { Bool = { "aws:SecureTransport" = "false", "aws:ViaAWSService" = "false" } }',
+        "non_tls_requests_are_denied",
+        id="plain-http-deny-narrowed-by-an-extra-key",
+    ),
     pytest.param(
         "main.tf",
         '    status = "Enabled"\n  }\n}',
