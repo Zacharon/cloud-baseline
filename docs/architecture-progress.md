@@ -1,0 +1,39 @@
+# Architecture progress
+
+| Item | Recorded state |
+|---|---|
+| Checkout | Assigned branch `arch/normalize-20261127`, based on `ffd7934061148c923f41109df6787ca127955975`. The clean canonical `main` checkout and local `origin/main` reference pointed at the same commit during preflight. |
+| Baseline inventory | All 56 files at the base reviewed at module or tool boundary granularity. The inventory captures contracts, dependency directions, state ownership, and the reasons for retaining overlapping controls. |
+| Reporting batch | Local commit `5891b7e10089d632d2f90e0a40eb7b081f391635`. Synthetic red/green and static regression evidence are recorded below. |
+| Independent review | **NOT RUN.** This pass is restricted to the assigned checkout and bars new workers. The result below is implementer verification. The earlier cross-vendor review in `DIRECTION.md` covers earlier revisions. |
+| Scope | Defensive, local, synthetic reporting and documentation. Terraform declarations, gate decisions, scanner invocation, fixture resources, CI and protections were held at the base version. |
+
+[System map](architecture.md) · [Reporting decision](../DIRECTION.md#negative-control-report-status) · [Optimization task pool](#optimization-task-pool)
+
+## Reporting batch evidence
+
+The report formerly rendered both a Checkov error and a Checkov run skipped because no plan existed as `MISSING`. That was also the label for an expected finding absent from a completed scan. The shared report projection now displays `UNAVAILABLE`, `NOT RUN`, `MISSING`, or `FAILED` from the corresponding insecure-step record and finding boolean. Trivy's plan cell remains inapplicable. The narrower change preserves schema 2, exit behavior, the step contracts, and complete-run output. The CLI command is the only user-facing entry point affected. CI and Makefile reach it through the same `demo.py` command. The Markdown generator connects both `results.md` and the generated README block to the same projection.
+
+| Check | Outcome |
+|---|---|
+| `python -m pytest -q -p no:cacheprovider --basetemp=.build/architecture-pytest tests/test_demo.py::test_negative_control_report_distinguishes_missing_and_unavailable_findings` | Baseline exit `1`, with the console reporting `HCL: MISSING plan: MISSING` on the errored and skipped Checkov scans. After the change, exit `0`, one passed. The same test exercises the default CLI, the Markdown report, `--json`, `--no-write`, and the failed-run exit code with patched tool discovery and `run_all`. |
+| `python -m pytest -q -p no:cacheprovider --basetemp=.build/architecture-regression` with explicitly selected test node IDs | Exit `0`, 57 passed and 11 skipped. Selection covered tests in `test_admin_lock_actions.py`, `test_demo.py`, `test_negative_control.py`, `test_readme.py`, `test_secure_gate.py`, `test_suppressions.py`, and `test_workflow.py` whose signatures do not use the tool, fresh-result, or step fixtures. Eleven selected cases required local generated plan files and self-skipped. |
+| Historical schema-2 result replay | Exit `0`. Loaded tracked `reports/results.json`, compared console output with the base renderer, and compared Markdown and the README block with the tracked text. All matched byte for byte. This exercised renderers with stored data. |
+| `git diff --check` and staged content check | Exit `0`. No whitespace findings or new absolute private path, account identity, or internal workspace references in the reporting diff. |
+
+Preflight read the selected tests and the runner paths before executing them. The selected tests use tracked synthetic text, in-process stubs, or isolated scratch data under `.build/`. The full CLI can initialize dependencies and includes the mocked apply guard, so full gate execution, generated plan assertions, Checkov's direct policy unit tests, Terraform/TFLint layers and a fresh clone run are **NOT RUN** in this pass. Hosted CI and review status are unverified here. Existing snapshots remain historical evidence. No previously passing baseline check was recorded as failing during the reporting change.
+
+Python 3.11.15 ran with a read-only local pytest 9.2.0 cache. The pinned 9.1.1 cache entry lacked its executable package. The first 9.2.0 startup selected an incomplete Pygments cache entry. An intact cached copy recovered the test runtime. Those are environment startup failures, separate from the assertion that established the red baseline. Dependencies were resolved locally. Test selection excluded subprocess-based scanner cases and package acquisition.
+
+The CLI and machine view share `build_results` and a schema-2 document, with fixture evidence for both CLI modes. The report change is a read projection over those results. Authority remains the caller's filesystem permissions. There is no new data write or external effect that requires supervision, recovery, or receipt behavior.
+
+## Optimization task pool
+
+| Candidate | Evidence and options | Progress and prerequisite |
+|---|---|---|
+| Fail closed when TFLint exits unsuccessfully without findings | `step_tflint` trusts an empty `issues` and `errors` payload on nonzero exit. An in-process `CompletedProcess` stub with exit `1` and `{"issues":[],"errors":[]}` returned `pass` at this revision. Deleting the stage would lose lint coverage. An exit/output consistency rule can preserve legitimate lint failures while recording tool errors. | Reproduced with synthetic data. Hold for independent security review and a network-free test of the pinned TFLint tool contract before changing gate decisions. |
+| Separate cached evidence from a current run | `tests/conftest.py` can replay `.build/last_run.json` without binding it to the source revision or an isolated run. `run_all` shares scratch filenames. Deleting replay would repeat the expensive gate in CI. Consider explicit run paths and provenance validation if concurrent callers or stale replay become part of the contract. | Design hold. A check must show that stale data cannot satisfy fresh assertions. Any format or CI changes require a separate batch and review. |
+| Preserve source and scanner suppression evidence | Checkov supplies observed suppression records and source cross-checks. The Trivy count is derived from annotated HCL, with scanner acknowledgement not represented. Deleting the count would discard useful source inventory. A next design could label the source count explicitly after checking the pinned Trivy JSON contract offline. | Deferred. Validate pinned output and report-consumer expectations before changing generated evidence. |
+| Consolidate the admin action list | `test_admin_lock_actions.py` checks the Terraform literal against `admin_lock_actions.json`. Runtime file loading might remove duplication but has to preserve Checkov evaluation and plan-known policy contents. Deleting the classified reference would break the audit trail. | Retain both with the equality check. Reopen when a synthetic plan and both pinned scanners can demonstrate parity. |
+| Refactor duplicated S3 resource blocks or collapse verification layers | A `for_each` migration changes Terraform addresses. Collapsing HCL, plan or mocked tests loses observed coverage. Stable consumer addresses and distinct layers have documented value. | Address migration and removal rejected for this pass. An address migration is a separate compatibility decision. |
+| Check strictly network-free tool execution | The standard pipeline can resolve providers and a Trivy rule bundle. A reviewed runner profile with verified local inputs and egress isolation could prove network-free execution if needed. | Current local scope stops at static and synthetic evidence. Dependency setup, full gate replay, provider tests, hosted ruleset and cloud evaluation need separate authorization or evidence. |

@@ -140,6 +140,20 @@ inline with these reasons.
   lists. Rerunning does not change the diff unless a result changed. CI fails if the
   committed reports differ from its own run.
 
+### Negative-control report status
+
+| Option | Decision and rationale |
+|---|---|
+| Delete the per-finding status columns and rely on the step table | A reader would lose the rule-and-resource evidence that makes the negative control disprovable. |
+| Add a scanner availability field to every finding in schema 2 | The step records already carry scan completion evidence. An additional machine field would require a compatibility decision for stored JSON and its consumers. |
+| Interpret scan availability once in the reporting layer | Chosen. Both human views can use existing step evidence to distinguish an observed failure, an absent result after a completed scan, a tool error, and a skipped scan. Structured consumers still receive the schema-2 step records and finding booleans. |
+
+`render_text` serves the default CLI output. `render_negative_control_md` serves both
+the standalone Markdown report and the generated README block. Both use the same
+status projection. A synthetic CLI test exercises a scanner error, a skipped scan and
+a completed scan with an absent finding. The historical report fixture renders the
+same successful run before and after the change. [Run evidence](docs/architecture-progress.md)
+
 ## 3. Corrections
 
 > **Status: no owner review of this code yet.** This repository was built by an AI agent from the brief above in one autonomous run. Entries below are real or absent. The owner adds entries as they review.
