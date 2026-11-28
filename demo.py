@@ -50,6 +50,10 @@ EXPECTED_FINDINGS = ROOT / INSECURE_DIR / "expected_findings.json"
 CHECKOV_CONFIG = ".checkov.yaml"
 TRIVY_CONFIG = "trivy.yaml"
 TFLINT_CONFIG = ".tflint.hcl"
+CHECKOV_HCL_CHECK = "Checkov (HCL)"
+CHECKOV_PLAN_CHECK = "Checkov (plan JSON)"
+TRIVY_HCL_CHECK = "Trivy config (HCL)"
+NOT_RUN_PREFIX = "not run: "
 
 # The custom rules in policy/checkov, and the resource types each applies to. On the
 # secure example each rule must PASS on every resource of those types in the plan, in
@@ -239,7 +243,7 @@ def make_step(
 
 
 def skipped_step(target: str, check: str, expected: str, reason: str) -> dict[str, Any]:
-    return make_step(target, check, expected, "error", f"not run: {reason}", ok=False)
+    return make_step(target, check, expected, "error", NOT_RUN_PREFIX + reason, ok=False)
 
 
 # --------------------------------------------------------------------------------------
@@ -559,7 +563,7 @@ def step_checkov(
     deferred: list[Pair] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
     """Run Checkov on an HCL directory (mode "hcl") or a plan JSON file (mode "plan")."""
-    check = "Checkov (HCL)" if mode == "hcl" else "Checkov (plan JSON)"
+    check = CHECKOV_HCL_CHECK if mode == "hcl" else CHECKOV_PLAN_CHECK
     cmd = [*checkov_command(), "--config-file", CHECKOV_CONFIG, "--output", "json"]
     if mode == "hcl":
         cmd += ["--directory", str(path), "--framework", "terraform"]
@@ -632,7 +636,7 @@ def step_trivy(
     must_fail: list[Pair] | None = None,
     suppressed: int = 0,
 ) -> dict[str, Any]:
-    check = "Trivy config (HCL)"
+    check = TRIVY_HCL_CHECK
     BUILD_DIR.mkdir(exist_ok=True)
     out_file = BUILD_DIR / f"{target}.trivy.json"
     out_file.unlink(missing_ok=True)
@@ -829,7 +833,7 @@ def run_all(terraform: str, tflint: str, trivy: str) -> dict[str, Any]:
             add(step)
             checkov_skips += skips
         else:
-            add(skipped_step(target, "Checkov (plan JSON)", want, "no plan was produced"))
+            add(skipped_step(target, CHECKOV_PLAN_CHECK, want, "no plan was produced"))
 
         add(
             step_trivy(
@@ -859,9 +863,9 @@ def build_results(
         details = by_key.get((target, check), {}).get("details", {})
         return {(p[0], p[1]) for p in details.get("failed_pairs", [])}
 
-    hcl_failed = failed_pairs("insecure", "Checkov (HCL)")
-    plan_failed = failed_pairs("insecure", "Checkov (plan JSON)")
-    trivy_failed = failed_pairs("insecure", "Trivy config (HCL)")
+    hcl_failed = failed_pairs("insecure", CHECKOV_HCL_CHECK)
+    plan_failed = failed_pairs("insecure", CHECKOV_PLAN_CHECK)
+    trivy_failed = failed_pairs("insecure", TRIVY_HCL_CHECK)
 
     negative_control = []
     for entry in expected["checkov"]:
@@ -944,6 +948,27 @@ def step_rows(results: dict[str, Any]) -> list[list[str]]:
     return rows
 
 
+def negative_control_rows(results: dict[str, Any]) -> list[tuple[dict[str, Any], str, str | None]]:
+    scans = {step["check"]: step for step in results["steps"] if step["target"] == "insecure"}
+
+    def finding_status(check: str, failed: bool) -> str:
+        step = scans.get(check)
+        if step is None or step["summary"].startswith(NOT_RUN_PREFIX):
+            return "NOT RUN"
+        if step["observed"] == "error":
+            return "UNAVAILABLE"
+        return "FAILED" if failed else "MISSING"
+
+    rows = []
+    for item in results["negative_control"]:
+        hcl_check = CHECKOV_HCL_CHECK if item["scanner"] == "checkov" else TRIVY_HCL_CHECK
+        hcl = finding_status(hcl_check, item["failed_in_hcl_scan"])
+        plan_failed = item["failed_in_plan_scan"]
+        plan = None if plan_failed is None else finding_status(CHECKOV_PLAN_CHECK, plan_failed)
+        rows.append((item, hcl, plan))
+    return rows
+
+
 def render_text(results: dict[str, Any]) -> str:
     headers = ["Target", "Check", "Expected", "Observed", "Result", "Detail"]
     rows = step_rows(results)
@@ -958,15 +983,11 @@ def render_text(results: dict[str, Any]) -> str:
     lines += [fmt(r) for r in rows]
     lines.append("")
     lines.append("Negative control (examples/insecure): each check that must fail, on each resource")
-    for item in results["negative_control"]:
-        hcl = "FAILED" if item["failed_in_hcl_scan"] else "MISSING"
-        if item["failed_in_plan_scan"] is None:
-            plan = "n/a"
-        else:
-            plan = "FAILED" if item["failed_in_plan_scan"] else "MISSING"
+    for item, hcl, plan in negative_control_rows(results):
         tag = " (custom)" if item["custom"] else ""
         lines.append(
-            f"  {item['scanner']:<8}{item['id'] + tag:<22}{item['resource']:<58}HCL: {hcl:<8}plan: {plan:<8}{item['catches']}"
+            f"  {item['scanner']:<8}{item['id'] + tag:<22}{item['resource']:<58}"
+            f"HCL: {hcl + ' ':<8}plan: {(plan or 'n/a') + ' ':<8}{item['catches']}"
         )
     lines.append("")
     lines.append(f"Suppressions on the secure path: {len(results['suppressions'])}, each with a reason")
@@ -1004,12 +1025,7 @@ def render_steps_md(results: dict[str, Any]) -> str:
 
 def render_negative_control_md(results: dict[str, Any]) -> str:
     rows = []
-    for item in results["negative_control"]:
-        hcl = "FAILED" if item["failed_in_hcl_scan"] else "MISSING"
-        if item["failed_in_plan_scan"] is None:
-            plan = "not scanned"
-        else:
-            plan = "FAILED" if item["failed_in_plan_scan"] else "MISSING"
+    for item, hcl, plan in negative_control_rows(results):
         rows.append(
             [
                 item["scanner"],
@@ -1018,7 +1034,7 @@ def render_negative_control_md(results: dict[str, Any]) -> str:
                 f"`{item['resource']}`",
                 item["catches"],
                 hcl,
-                plan,
+                plan or "not scanned",
             ]
         )
     return md_table(["Scanner", "Check", "Rule", "Resource", "Planted misconfiguration", "HCL scan", "Plan scan"], rows)

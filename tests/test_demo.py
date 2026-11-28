@@ -49,6 +49,41 @@ def test_text_output_says_not_ok_when_verdict_is_not_ok(results):
     assert demo.render_text(broken).rstrip().endswith("RESULT: NOT OK")
 
 
+def test_negative_control_report_distinguishes_missing_and_unavailable_findings(
+    monkeypatch, capsys, tmp_path
+):
+    expected = {
+        "checkov": [{"id": "CKV_FIXTURE", "resource": "fixture.checkov", "catches": "fixture"}],
+        "trivy": [{"id": "AWS-0001", "resource": "fixture.trivy", "catches": "fixture"}],
+    }
+    steps = [
+        demo.make_step("insecure", "Checkov (HCL)", "fail", "error", "fixture scanner error"),
+        demo.skipped_step("insecure", "Checkov (plan JSON)", "fail", "no plan was produced"),
+        demo.make_step("insecure", "Trivy config (HCL)", "fail", "fail", "fixture scan completed", ok=False),
+    ]
+    versions = dict.fromkeys(("terraform", "aws_provider", "checkov", "trivy", "tflint"), "fixture")
+    results = demo.build_results(steps, [], [], expected, versions)
+    monkeypatch.setattr(demo, "find_tool", lambda name, override=None: name)
+    monkeypatch.setattr(demo, "run_all", lambda terraform, tflint, trivy: results)
+    monkeypatch.setattr(demo, "BUILD_DIR", tmp_path / "build")
+
+    assert demo.main(["--no-write"]) == 1
+    console = capsys.readouterr().out
+    checkov_line = next(line for line in console.splitlines() if "fixture.checkov" in line)
+    trivy_line = next(line for line in console.splitlines() if "fixture.trivy" in line)
+    assert "HCL: UNAVAILABLE" in checkov_line and "plan: NOT RUN" in checkov_line
+    assert "HCL: MISSING" in trivy_line and "plan: n/a" in trivy_line
+
+    markdown = demo.render_report_md(results)
+    assert "| fixture | UNAVAILABLE | NOT RUN |" in markdown
+    assert "| fixture | MISSING | not scanned |" in markdown
+    assert demo.main(["--json", "--no-write"]) == 1
+    assert json.loads(capsys.readouterr().out) == results
+    assert results["negative_control"][0]["failed_in_hcl_scan"] is False
+    assert results["negative_control"][0]["failed_in_plan_scan"] is False
+    assert results["negative_control"][1]["failed_in_plan_scan"] is None
+
+
 @pytest.fixture
 def scratch_build_dir(monkeypatch, tmp_path):
     """main() records its run in the build folder. Tests that call main() with fake
