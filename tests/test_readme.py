@@ -76,7 +76,7 @@ def test_every_custom_rule_appears_in_the_control_table():
 
 def test_readme_states_what_was_not_done():
     assert "Nothing here has been applied to AWS" in README
-    assert "Not yet run on GitHub" in README
+    assert "CI runs on GitHub, but nothing enforces it" in README
     assert "Written by an AI agent" in README
     assert "synthetic" in README
 
