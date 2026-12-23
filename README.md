@@ -11,9 +11,9 @@ each failing check named on the resource it failed.
 - **Nothing here has been applied to AWS.** No AWS account or credential exists for
   this work. Every check runs offline against Terraform's own plan and against mocked
   providers. No resource in this repository is deployed anywhere.
-- **Not yet run on GitHub.** The workflow in `.github/workflows/ci.yml` has been linted
-  with `actionlint` but has never executed, because this repository has not been pushed.
-  The branch ruleset that would make it a required check is committed but not applied
+- **CI runs on GitHub, but nothing enforces it.** The workflow in
+  `.github/workflows/ci.yml` [passed on `main`](https://github.com/Zacharon/cloud-baseline/actions/runs/45018015586)
+  on November 22, 2026. The branch ruleset that would make it a required check is committed but not applied
   (see "Making the gate required").
 - **Written by an AI agent** (Claude) under the direction of the repository owner. The
   owner had not reviewed the code when this was committed. See
@@ -386,8 +386,7 @@ the branch, on a pull request, with no force-push, no deletion and no bypass lis
 `tests/test_workflow.py` checks that the required check names match the job names in
 the workflow exactly.
 
-**The ruleset is not applied.** The repository has not been pushed. After pushing, the
-owner would apply it once with:
+**The ruleset is not applied.** The owner would apply it once with:
 
 ```sh
 gh api --method POST repos/<owner>/cloud-baseline/rulesets --input .github/rulesets/main.json
