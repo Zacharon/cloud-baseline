@@ -492,9 +492,8 @@ What the offline checks leave unproven:
   built from the bucket name, not from provider-returned ARNs, so that they are fully
   known at plan time. On a real apply those are the same string, but that equality was
   not observed.
-- **CI.** The workflow, the Linux tool installer and the cross-platform lock file
-  hashes are untested until the first push. The installer's checksums were verified
-  against real downloads; the binaries were not executed. The branch ruleset has not
+- **CI.** GitHub Actions installs the pinned tools and runs every offline check and the
+  tests on Ubuntu, on pull requests and on pushes to `main`. The branch ruleset has not
   been applied, so until it is, a failing gate blocks nothing.
 - **OpenTofu.** This targets HashiCorp Terraform. OpenTofu was not tested.
 - **Scanner drift.** Checkov is pinned by version and Trivy's rule bundle by digest, so
